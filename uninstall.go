@@ -87,6 +87,13 @@ func cmdUninstall(args []string) error {
 	if err := removeFromUserPath(binDir()); err == nil {
 		ok("Removed " + binDir() + " from PATH")
 	}
+	if wipe && vaultRegistered() { // the vault folder goes with the data
+		if err := unregisterVault(); err != nil {
+			fmt.Println(cYellow + "! " + err.Error() + cReset)
+		} else {
+			ok("Cove's graph vault removed from Obsidian")
+		}
+	}
 	if err := untrustCA(); err == nil {
 		ok("Cove certificate authority untrusted")
 	}

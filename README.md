@@ -72,6 +72,7 @@ cove new my-app                     composer create-project laravel/laravel → 
 cove install graphify               code graphs: graphify in Cove's own Python
 cove graph [site...] | --all        build code graphs + Obsidian pages (no name: the site you are in)
 cove graphs                         list graphs: current, stale (and why) or not built
+cove mcp                            MCP server (stdio) for coding agents: graphs + vault as tools
 cove doctor | trust | dns | hosts | autostart on|off
 cove uninstall                      also under Settings → Apps; asks before deleting data
 ```
@@ -97,6 +98,17 @@ module becomes a node, every call, import and inheritance an edge, grouped into 
   `"graph_exclude": {"shop": ["/wp-content/plugins/big-vendor-plugin/", "!/wp-content/plugins/my-fork/"]}`.
 - **Staleness**: `cove graphs` marks a graph stale after new commits, file changes, a graphify upgrade or
   changed exclude rules; `cove graph <site>` rebuilds it. Graphs of sites that are gone are dropped on the next build.
+- **Dashboard**: the **Graphs** tab lists every site's graph (status, nodes, edges, communities, top hubs, age)
+  with Rebuild, Rebuild stale and Rebuild all, streaming the build log; site cards carry a `graph` chip.
+- **Obsidian**: *Open in Obsidian* (whole vault, or one site's pages) adds Cove's vault to Obsidian's vault list
+  the first time (close Obsidian once for that; `obsidian.json` is backed up to `obsidian.json.bak-cove`) and opens
+  it. `cove uninstall` removes the vault from that list when it deletes Cove's data.
+- **Coding agents**: `cove mcp` is a Model Context Protocol server (stdio) with `graph_query`, `graph_explain`,
+  `graph_path`, `graph_affected`, `graph_list`, `graph_rebuild`, `vault_search` and `vault_read`. Tools take a
+  `project` (a site name, or `all` for the merged graph); without one they use the site the agent was started
+  in. Register it once per agent, for example
+  `claude mcp add --scope user cove -- %USERPROFILE%\.cove\bin\cove.exe mcp`, or in omp's
+  `~/.omp/agent/mcp.json`: `{"mcpServers": {"cove": {"type": "stdio", "command": "<path to cove.exe>", "args": ["mcp"]}}}`.
 
 ## Customising
 

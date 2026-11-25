@@ -126,6 +126,21 @@ select { padding: 6px 34px 6px 12px; border-radius: 10px; cursor: pointer; appea
 .chip.lv { background: #fde8e4; color: #c2412d; }
 .chip.wp { background: #e3ecfb; color: #2b5cb8; }
 .chip.tls { background: rgba(16,163,127,.12); color: var(--ok); }
+.chip.gr { background: var(--sea-soft); color: var(--sea); }
+.chip.stale { background: rgba(217,154,27,.14); color: var(--amber); }
+a.chip:hover { filter: brightness(.96); }
+
+/* graphs */
+.gfacts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 18px; }
+.gtable { overflow-x: auto; }
+.gtable td, .gtable th { padding: 11px 14px; white-space: nowrap; }
+.gtable td:first-child, .gtable th:first-child { padding-left: 20px; }
+.gtable .num { text-align: right; font-variant-numeric: tabular-nums; }
+.gtable .site { font-weight: 650; }
+.gtable .why { display: block; color: var(--ink-3); font-size: 11.5px; font-weight: 500; text-transform: none; }
+.hubs { display: flex; gap: 4px; flex-wrap: wrap; white-space: normal; max-width: 300px; }
+.hub { font: 11.5px var(--mono); background: var(--surface-2); padding: 1px 7px; border-radius: 6px; color: var(--ink-2); }
+.gtable .acts { display: flex; gap: 4px; justify-content: flex-end; }
 @media (prefers-color-scheme: dark) { .chip.lv { background: rgba(232,93,74,.15); color: #ff9c8c; } .chip.wp { background: rgba(80,130,230,.15); color: #9dbbf5; } }
 .tile .foot { display: flex; gap: 6px; align-items: center; border-top: 1px dashed var(--line); padding-top: 12px; }
 .tile .foot select { flex: 1; min-width: 0; }
@@ -231,6 +246,7 @@ tr:last-child td { border-bottom: 0; }
   .bar .health { display: none; }
   .wrap { padding: 20px 16px 60px; }
   .hero, .mail, .logs { grid-template-columns: 1fr; height: auto; }
+  .gfacts { grid-template-columns: 1fr 1fr; }
   .svc-list .svc { grid-template-columns: 40px 1fr auto; }
   .svc .desc, .svc .acts { display: none; }
   .kv { grid-template-columns: 1fr; }
@@ -248,7 +264,7 @@ tr:last-child td { border-bottom: 0; }
 <div class="offline" id="offline"><div class="panel"><h3 style="margin-top:0">Cove isn't running</h3><p class="hint">Start it from the Start menu or run <code>cove up</code>. This page reconnects by itself.</p></div></div>
 
 <script>
-const TABS = [['home','Home'],['sites','Sites'],['php','PHP'],['node','Node.js'],['db','Databases'],['mail','Mail'],['dumps','Dumps'],['logs','Logs'],['settings','Settings']];
+const TABS = [['home','Home'],['sites','Sites'],['graphs','Graphs'],['php','PHP'],['node','Node.js'],['db','Databases'],['mail','Mail'],['dumps','Dumps'],['logs','Logs'],['settings','Settings']];
 const ICON = {
   sites: '<path d="M4 5h16v3H4zm0 5h16v9H4zm3 3v3h4v-3z"/>',
   php: '<path d="M8 4 2 12l6 8h2.6l-6-8 6-8zm8 0h-2.6l6 8-6 8H16l6-8z"/>',
@@ -390,7 +406,10 @@ async function install(what, branch) {
 
 // ---------- Sites ----------
 async function sites() {
-  const list = await api('/api/sites'), vers = status.php.map(p => p.branch);
+  const [list, gr] = await Promise.all([api('/api/sites'), api('/api/graphs').catch(() => null)]), vers = status.php.map(p => p.branch);
+  const graphOf = Object.fromEntries((gr?.sites || []).map(g => [g.site, g]));
+  const graphChip = n => { const g = graphOf[n]; if (!g?.built) return '';
+    return `<a class="chip ${g.stale ? 'stale' : 'gr'}" href="#graphs" title="${g.stale ? 'Code graph is stale: ' + esc(g.reason) : 'Code graph: ' + g.meta.nodes + ' nodes, ' + g.meta.edges + ' edges'}">graph · ${kNum(g.meta.nodes)}${g.stale ? ' · stale' : ''}</a>`; };
   const home = status.home.replace(/[\\/]\.cove$/i, ''), short = p => p.startsWith(home) ? '~' + p.slice(home.length) : p;
   $('#view').innerHTML = `
     <div class="title"><div><h1>Sites</h1><p>Every folder in a parked directory is served at <code>folder.${esc(status.tld)}</code>.</p></div><div class="sp"></div>
@@ -407,7 +426,7 @@ async function sites() {
           <div style="min-width:0;flex:1"><a class="host" href="${esc(s.url)}" target="_blank">${esc(s.host)}</a><div class="path" title="${esc(s.path)}">${esc(short(s.path))}</div></div>
           <a class="open" href="${esc(s.url)}" target="_blank" title="Open in browser" aria-label="Open ${esc(s.host)}"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a></div>
         <div class="meta"><span class="chip ${s.framework === 'Laravel' ? 'lv' : s.framework === 'WordPress' ? 'wp' : ''}">${esc(s.framework)}</span>
-          ${s.secure ? '<span class="chip tls">HTTPS</span>' : ''}${s.linked ? '<span class="chip">linked</span>' : ''}
+          ${s.secure ? '<span class="chip tls">HTTPS</span>' : ''}${s.linked ? '<span class="chip">linked</span>' : ''}${graphChip(s.name)}
           ${s.share ? `<a class="chip tls" href="${esc(s.share)}" target="_blank" title="Public link. Anyone can open it">shared · ${esc(s.share.replace('https://', '').split('.')[0])}</a>` : ''}
           <select class="php ${s.isolated ? 'pinned' : ''}" title="${s.isolated ? 'Pinned to PHP ' + esc(s.php) : 'Follows the default PHP'}" onchange="iso('${s.name}',this.value)"><option value="">PHP ${esc(status.default_php)}</option>${vers.map(v => `<option value="${v}" ${s.isolated && s.php === v ? 'selected' : ''}>PHP ${v}</option>`).join('')}</select></div>
         <div class="foot">
@@ -444,6 +463,73 @@ const unl = name => act(() => post('/api/sites/unlink', { name }), `${name} unli
 const link = () => act(() => post('/api/sites/link', { path: $('#lp').value.trim(), name: $('#ln').value.trim() }), 'Site linked').then(sites);
 const park = () => act(() => post('/api/paths', { path: $('#lp').value.trim() }), 'Folder parked').then(sites);
 const unpark = path => act(() => post('/api/paths', { path, remove: true }), 'Folder removed').then(sites);
+
+// ---------- Graphs ----------
+const kNum = n => n >= 10000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
+const since = iso => { const s = (Date.now() - Date.parse(iso)) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 172800 ? Math.floor(s / 3600) + 'h ago' : Math.floor(s / 86400) + 'd ago'; };
+let graphData = null;
+async function graphs() {
+  $('#view').innerHTML = `<div class="title"><div><h1>Graphs</h1><p>Maps of each site's own code, built offline by graphify. Browse them in Obsidian; coding agents query them.</p></div><div class="sp"></div>
+      <span id="gacts"></span></div>
+    <div id="gbody"><div class="panel empty">Reading graphs…</div></div><div class="console" id="console"></div>`;
+  await drawGraphs();
+}
+async function drawGraphs() {
+  const d = graphData = await api('/api/graphs');
+  if (route !== 'graphs') return;
+  const built = d.sites.filter(g => g.built), stale = built.filter(g => g.stale), missing = d.sites.filter(g => !g.built);
+  $('#gacts').innerHTML = d.graphify ? `
+    <button class="btn" onclick="openObs('')" title="${d.obsidian ? 'Open the vault of every graph in Obsidian' : 'Obsidian is not installed'}">Open in Obsidian</button>
+    ${stale.length ? `<button class="btn" onclick="rebuildGraphs({names:graphData.sites.filter(g=>g.stale).map(g=>g.site)})">Rebuild ${stale.length} stale</button>` : ''}
+    <button class="btn fill" onclick="rebuildGraphs({all:true})">Rebuild all</button>` : '';
+  if (!d.graphify) {
+    $('#gbody').innerHTML = `<div class="panel empty"><b>graphify isn't installed</b>Cove installs it in its own Python, so nothing goes on your PATH.<br><br>
+      <button class="btn sea" onclick="install('graphify').then(graphs)">Install graphify</button></div>`;
+    return;
+  }
+  const nodes = built.reduce((n, g) => n + g.meta.nodes, 0);
+  const last = built.map(g => g.meta.built).sort().pop();
+  $('#gbody').innerHTML = `
+    <div class="gfacts">
+      <div class="panel fact"><b>${built.length}</b><span>graphs built${missing.length ? ` · ${missing.length} not` : ''}</span></div>
+      <div class="panel fact"><b>${kNum(nodes)}</b><span>nodes across all sites</span></div>
+      <div class="panel fact"><b style="${stale.length ? 'color:var(--amber)' : ''}">${stale.length}</b><span>stale</span></div>
+      <div class="panel fact"><b>${last ? since(last) : '—'}</b><span>last build · graphify ${esc(d.graphify)}</span></div>
+    </div>
+    <div class="panel gtable"><table>
+      <thead><tr><th>Site</th><th>Status</th><th class="num">Nodes</th><th class="num">Edges</th><th class="num">Communities</th><th>Top hubs</th><th>Built</th><th></th></tr></thead>
+      <tbody>${d.sites.map(g => `<tr>
+        <td><span class="site">${esc(g.site)}</span> <span class="chip ${g.framework === 'Laravel' ? 'lv' : g.framework === 'WordPress' ? 'wp' : ''}">${esc(g.framework)}</span></td>
+        <td>${!g.built ? '<span class="state">not built</span>' : g.stale ? `<span class="state starting" title="${esc(g.reason)}">stale</span><span class="why">${esc(g.reason)}</span>` : '<span class="state running">current</span>'}</td>
+        <td class="num">${g.built ? g.meta.nodes.toLocaleString() : ''}</td>
+        <td class="num">${g.built ? g.meta.edges.toLocaleString() : ''}</td>
+        <td class="num">${g.built ? g.meta.communities.toLocaleString() : ''}</td>
+        <td><div class="hubs">${(g.meta.hubs || []).slice(0, 3).map(h => `<span class="hub" title="${esc(h.file)} · ${h.degree} links">${esc(h.label)}</span>`).join('')}</div></td>
+        <td class="hint">${g.built ? since(g.meta.built) : ''}</td>
+        <td><div class="acts">${g.built ? `<button class="btn sm plain" onclick="openObs('${js(g.site)}')">Obsidian</button>` : ''}
+          <button class="btn sm ${g.built ? 'plain' : 'sea'}" onclick="rebuildGraphs({names:['${js(g.site)}']})">${g.built ? 'Rebuild' : 'Build'}</button></div></td>
+      </tr>`).join('')}</tbody></table></div>
+    <div class="label">Where they live</div>
+    <div class="panel kv">
+      <div>Graphs</div><div><a href="#" class="mono" onclick="reveal('${js(d.graphs)}');return false">${esc(d.graphs)}</a><div class="hint">One folder per site, plus <code>merged-graph.json</code> for questions across sites</div></div>
+      <div>Obsidian vault</div><div><a href="#" class="mono" onclick="reveal('${js(d.vault)}');return false">${esc(d.vault)}</a><div class="hint">${d.obsidian ? (d.registered ? 'Registered with Obsidian' : 'Added to Obsidian the first time you open it') : 'Install Obsidian to browse it as linked notes'}</div></div>
+      <div>Leave code out</div><div><code>"graph_exclude": {"site": ["/path/"]}</code> in <code>config.json</code><div class="hint">Dependencies, build output, bundles, WordPress core and wordpress.org plugins are already left out</div></div>
+      <div>Command line</div><div><code>cove graph</code> (the site you are in) · <code>cove graph --all</code> · <code>cove graphs</code></div>
+    </div>`;
+}
+async function rebuildGraphs(body) {
+  const box = $('#console'); if (box) { box.style.display = 'block'; box.textContent = ''; }
+  try {
+    const r = await fetch('/api/graphs/build', { method: 'POST', headers: { 'X-Cove': '1' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error((await r.text()).trim() || r.statusText);
+    const rd = r.body.getReader(), dec = new TextDecoder(); let out = '';
+    for (;;) { const { value, done } = await rd.read(); if (done) break; const t = dec.decode(value); out += t; if (box) { box.textContent += t; box.scrollTop = box.scrollHeight; } }
+    const failed = out.includes('✗');
+    toast(failed ? 'Some graphs failed. The log is below' : 'Graphs rebuilt', failed);
+  } catch (e) { toast(e.message, true); }
+  if (route === 'graphs') await drawGraphs();
+}
+const openObs = site => act(() => post('/api/graphs/obsidian', { site }), 'Opening Obsidian…');
 
 // ---------- PHP ----------
 async function php() {
@@ -618,7 +704,7 @@ function settings() {
 }
 
 // ---------- router ----------
-const VIEWS = { home, sites, php, node, db, mail, dumps, logs, settings };
+const VIEWS = { home, sites, graphs, php, node, db, mail, dumps, logs, settings };
 async function go() {
   const [r, ...rest] = (location.hash.slice(1) || 'home').split('/');
   route = VIEWS[r] ? r : 'home'; arg = rest.join('/');

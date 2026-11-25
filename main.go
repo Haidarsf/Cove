@@ -52,6 +52,10 @@ func main() {
 	if len(args) >= 2 && args[0] == "__run" {
 		os.Exit(runNodeTool(args[1], args[2:]))
 	}
+	// The MCP server speaks JSON-RPC on stdout: nothing else may be written there.
+	if len(args) >= 1 && args[0] == "mcp" {
+		os.Exit(cmdMCP(os.Stdin, os.Stdout))
+	}
 	enableVT()
 	if len(args) == 0 {
 		usage()
@@ -233,6 +237,7 @@ func usage() {
   cove graph [site...]          Build a site's code graph + Obsidian pages (no name: the site you are in)
   cove graph --all              Build every site's graph, the merged graph and the vault index
   cove graphs                   List graphs: current, stale (and why) or not built
+  cove mcp                      MCP server (stdio) giving coding agents the graphs and vault as tools
 
 %sMORE%s
   cove db [create|drop <name>]  List or manage MySQL databases

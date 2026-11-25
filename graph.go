@@ -146,16 +146,24 @@ func graphFile(site string) string {
 
 // GraphMeta is what Cove records next to a site's graph (graphs\<site>\cove-graph.json).
 type GraphMeta struct {
-	Site        string    `json:"site"`
-	Path        string    `json:"path"`
-	Framework   string    `json:"framework"`
-	Built       time.Time `json:"built"`
-	Commit      string    `json:"commit,omitempty"` // git HEAD the graph was built from
-	Nodes       int       `json:"nodes"`
-	Edges       int       `json:"edges"`
-	Communities int       `json:"communities"`
-	Graphify    string    `json:"graphify"`
-	Excludes    []string  `json:"excludes"`
+	Site        string     `json:"site"`
+	Path        string     `json:"path"`
+	Framework   string     `json:"framework"`
+	Built       time.Time  `json:"built"`
+	Commit      string     `json:"commit,omitempty"` // git HEAD the graph was built from
+	Nodes       int        `json:"nodes"`
+	Edges       int        `json:"edges"`
+	Communities int        `json:"communities"`
+	Graphify    string     `json:"graphify"`
+	Excludes    []string   `json:"excludes"`
+	Hubs        []GraphHub `json:"hubs,omitempty"` // most-connected symbols, busiest first
+}
+
+// GraphHub is one of a graph's most-connected symbols.
+type GraphHub struct {
+	Label  string `json:"label"`
+	File   string `json:"file"`
+	Degree int    `json:"degree"`
 }
 
 func metaPath(site string) string { return filepath.Join(graphDir(site), "cove-graph.json") }
@@ -390,12 +398,12 @@ func buildGraph(s Site, w io.Writer) (GraphMeta, error) {
 	if err := publishVault(s.Name, out); err != nil {
 		return GraphMeta{}, fmt.Errorf("vault: %w", err)
 	}
-	nodes, edges, communities, err := graphStats(filepath.Join(out, "graph.json"))
+	nodes, edges, communities, hubs, err := graphStats(filepath.Join(out, "graph.json"))
 	if err != nil {
 		return GraphMeta{}, err
 	}
 	m := GraphMeta{Site: s.Name, Path: s.Path, Framework: s.Framework, Built: time.Now().UTC(), Commit: gitHead(s.Path),
-		Nodes: nodes, Edges: edges, Communities: communities, Graphify: graphifyVersion(), Excludes: excludes}
+		Nodes: nodes, Edges: edges, Communities: communities, Graphify: graphifyVersion(), Excludes: excludes, Hubs: hubs}
 	b, _ := json.MarshalIndent(m, "", "  ")
 	if err := os.WriteFile(metaPath(s.Name), b, 0o644); err != nil {
 		return GraphMeta{}, err
@@ -411,27 +419,51 @@ func tailLines(s string, n int) string {
 	return strings.Join(lines, "\n")
 }
 
-// graphStats counts nodes, edges and distinct communities in a graph.json.
-func graphStats(path string) (nodes, edges, communities int, err error) {
+// graphStats counts nodes, edges and distinct communities in a graph.json and picks its five
+// most-connected symbols (file-level nodes are left out of the hubs: they connect to everything).
+func graphStats(path string) (nodes, edges, communities int, hubs []GraphHub, err error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
-		return 0, 0, 0, err
+		return 0, 0, 0, nil, err
+	}
+	type edge struct {
+		Source string `json:"source"`
+		Target string `json:"target"`
 	}
 	var g struct {
-		Nodes []map[string]any  `json:"nodes"`
-		Links []json.RawMessage `json:"links"`
-		Edges []json.RawMessage `json:"edges"`
+		Nodes []struct {
+			ID        string `json:"id"`
+			Label     string `json:"label"`
+			File      string `json:"source_file"`
+			Community any    `json:"community"`
+		} `json:"nodes"`
+		Links []edge `json:"links"`
+		Edges []edge `json:"edges"`
 	}
 	if err := json.Unmarshal(b, &g); err != nil {
-		return 0, 0, 0, fmt.Errorf("read %s: %w", path, err)
+		return 0, 0, 0, nil, fmt.Errorf("read %s: %w", path, err)
+	}
+	all := append(g.Links, g.Edges...)
+	degree := map[string]int{}
+	for _, e := range all {
+		degree[e.Source]++
+		degree[e.Target]++
 	}
 	seen := map[string]bool{}
 	for _, n := range g.Nodes {
-		if c, ok := n["community"]; ok && c != nil {
-			seen[fmt.Sprint(c)] = true
+		if n.Community != nil {
+			seen[fmt.Sprint(n.Community)] = true
 		}
+		if n.Label == "" || n.Label == filepath.Base(filepath.FromSlash(n.File)) || filepath.Ext(n.Label) != "" && !strings.Contains(n.Label, "(") {
+			continue
+		}
+		hubs = append(hubs, GraphHub{Label: n.Label, File: filepath.ToSlash(n.File), Degree: degree[n.ID]})
 	}
-	return len(g.Nodes), len(g.Links) + len(g.Edges), len(seen), nil
+	sort.SliceStable(hubs, func(i, j int) bool { return hubs[i].Degree > hubs[j].Degree })
+	if len(hubs) > 5 {
+		hubs = hubs[:5]
+	}
+	return len(g.Nodes), len(all), len(seen), hubs, nil
 }
 
 // publishVault copies a graph's wiki pages and report into vault\<site>\ (regenerated each build).
