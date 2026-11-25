@@ -475,7 +475,8 @@ async function graphs() {
   await drawGraphs();
 }
 async function drawGraphs() {
-  const d = graphData = await api('/api/graphs');
+  const [d, ag] = await Promise.all([api('/api/graphs'), api('/api/agents').catch(() => null)]);
+  graphData = d;
   if (route !== 'graphs') return;
   const built = d.sites.filter(g => g.built), stale = built.filter(g => g.stale), missing = d.sites.filter(g => !g.built);
   $('#gacts').innerHTML = d.graphify ? `
@@ -514,9 +515,20 @@ async function drawGraphs() {
       <div>Graphs</div><div><a href="#" class="mono" onclick="reveal('${js(d.graphs)}');return false">${esc(d.graphs)}</a><div class="hint">One folder per site, plus <code>merged-graph.json</code> for questions across sites</div></div>
       <div>Obsidian vault</div><div><a href="#" class="mono" onclick="reveal('${js(d.vault)}');return false">${esc(d.vault)}</a><div class="hint">${d.obsidian ? (d.registered ? 'Registered with Obsidian' : 'Added to Obsidian the first time you open it') : 'Install Obsidian to browse it as linked notes'}</div></div>
       <div>Leave code out</div><div><code>"graph_exclude": {"site": ["/path/"]}</code> in <code>config.json</code><div class="hint">Dependencies, build output, bundles, WordPress core and wordpress.org plugins are already left out</div></div>
-      <div>Command line</div><div><code>cove graph</code> (the site you are in) · <code>cove graph --all</code> · <code>cove graphs</code></div>
+      ${ag ? `<div>Coding agents</div><div>${agentsRow(ag.agents)}</div>` : ''}
+      <div>Command line</div><div><code>cove graph</code> (the site you are in) · <code>cove graph --all</code> · <code>cove graphs</code> · <code>cove agents</code></div>
     </div>`;
 }
+function agentsRow(list) {
+  const on = a => a.mcp === 'ok' && a.guidance === 'ok', inst = list.filter(a => a.installed);
+  const state = a => !a.installed ? '<span class="state">not installed</span>' : on(a) ? '<span class="state running">connected</span>'
+    : `<span class="state starting">${a.mcp === 'missing' && a.guidance === 'missing' ? 'not connected' : 'needs update'}</span>`;
+  return `<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">${list.map(a => `<span style="display:inline-flex;gap:8px;align-items:center"><b>${esc(a.name)}</b>${state(a)}</span>`).join('')}
+      ${inst.some(a => !on(a)) ? `<button class="btn sm sea" onclick="agentsAct('setup')">Connect</button>` : ''}
+      ${inst.some(a => a.mcp !== 'missing' || a.guidance !== 'missing') ? `<button class="btn sm plain warn" onclick="agentsAct('remove')">Disconnect</button>` : ''}</div>
+    <div class="hint">Registers <code>cove mcp</code> in each agent's user settings with a short note to ask the graphs before grepping. Files are backed up; restart the agent afterwards.</div>`;
+}
+const agentsAct = action => act(() => post('/api/agents/' + action), action === 'setup' ? 'Agents connected. Restart them to load the tools' : 'Agents disconnected').then(drawGraphs);
 async function rebuildGraphs(body) {
   const box = $('#console'); if (box) { box.style.display = 'block'; box.textContent = ''; }
   try {

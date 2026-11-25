@@ -131,6 +131,8 @@ func main() {
 		err = cmdGraph(rest)
 	case "graphs":
 		err = cmdGraphs()
+	case "agents":
+		err = cmdAgents(rest)
 	case "link":
 		err = cmdLink(rest)
 	case "unlink":
@@ -238,6 +240,7 @@ func usage() {
   cove graph --all              Build every site's graph, the merged graph and the vault index
   cove graphs                   List graphs: current, stale (and why) or not built
   cove mcp                      MCP server (stdio) giving coding agents the graphs and vault as tools
+  cove agents [setup|remove]    Connect omp / Claude Code to cove mcp, with guidance to use it (status without args)
 
 %sMORE%s
   cove db [create|drop <name>]  List or manage MySQL databases

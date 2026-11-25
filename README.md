@@ -73,6 +73,7 @@ cove install graphify               code graphs: graphify in Cove's own Python
 cove graph [site...] | --all        build code graphs + Obsidian pages (no name: the site you are in)
 cove graphs                         list graphs: current, stale (and why) or not built
 cove mcp                            MCP server (stdio) for coding agents: graphs + vault as tools
+cove agents [setup|remove]          connect omp / Claude Code to cove mcp (no argument: status)
 cove doctor | trust | dns | hosts | autostart on|off
 cove uninstall                      also under Settings → Apps; asks before deleting data
 ```
@@ -106,9 +107,14 @@ module becomes a node, every call, import and inheritance an edge, grouped into 
 - **Coding agents**: `cove mcp` is a Model Context Protocol server (stdio) with `graph_query`, `graph_explain`,
   `graph_path`, `graph_affected`, `graph_list`, `graph_rebuild`, `vault_search` and `vault_read`. Tools take a
   `project` (a site name, or `all` for the merged graph); without one they use the site the agent was started
-  in. Register it once per agent, for example
-  `claude mcp add --scope user cove -- %USERPROFILE%\.cove\bin\cove.exe mcp`, or in omp's
-  `~/.omp/agent/mcp.json`: `{"mcpServers": {"cove": {"type": "stdio", "command": "<path to cove.exe>", "args": ["mcp"]}}}`.
+  in.
+- **Connecting agents**: `cove agents setup` (or *Connect* on the Graphs tab) registers `cove mcp` as the
+  MCP server `cove` with every installed agent and adds a short guidance block telling it to ask the graphs
+  before grepping. Both go into the agents' *user* settings, because agents read project context files only up
+  to a repository's root: omp gets `~/.omp/agent/mcp.json` and `~/.omp/agent/AGENTS.md`; Claude Code gets
+  `claude mcp add --scope user` and `~/.claude/CLAUDE.md`. Changed files are backed up with a `.bak-cove`
+  suffix, the block sits between `<!-- >>> cove >>> -->` markers next to your own text, and
+  `cove agents remove` undoes all of it. Restart an agent to load the tools.
 
 ## Customising
 

@@ -187,6 +187,19 @@ func serveAPI(ln net.Listener) {
 	mux.HandleFunc("GET /api/graphs", apiGraphs)
 	mux.HandleFunc("POST /api/graphs/build", apiGraphBuild)
 	mux.HandleFunc("POST /api/graphs/obsidian", apiGraphObsidian)
+	mux.HandleFunc("GET /api/agents", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, map[string]any{"agents": agentStatuses(), "exe": coveExe()}, nil)
+	})
+	mux.HandleFunc("POST /api/agents/{action}", func(w http.ResponseWriter, r *http.Request) {
+		action := r.PathValue("action")
+		if action != "setup" && action != "remove" {
+			http.Error(w, "unknown action", 404)
+			return
+		}
+		var log strings.Builder
+		err := setupAgents(action == "remove", &log)
+		reply(w, map[string]any{"log": log.String(), "agents": agentStatuses()}, err)
+	})
 	mux.HandleFunc("GET /api/dumps", func(w http.ResponseWriter, r *http.Request) { reply(w, listDumps(), nil) })
 	mux.HandleFunc("GET /api/dumps/stream", apiDumpStream)
 	mux.HandleFunc("DELETE /api/dumps", func(w http.ResponseWriter, r *http.Request) { clearDumps(); reply(w, nil, nil) })
