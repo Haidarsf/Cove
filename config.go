@@ -38,6 +38,9 @@ type Config struct {
 	PHPWorkers   int               `json:"php_workers"`
 	Autostart    []string          `json:"autostart"`
 	CaptureDumps bool              `json:"capture_dumps"` // send dump()/dd() to the dashboard
+	// GraphExclude adds gitignore-style patterns (relative to the site folder) to what `cove graph`
+	// leaves out of a site's code graph, e.g. {"shop": ["/wp-content/plugins/woocommerce/"]}.
+	GraphExclude map[string][]string `json:"graph_exclude,omitempty"`
 }
 
 var (

@@ -123,6 +123,10 @@ func main() {
 		err = siteCall("/api/sites/isolate", rest, map[string]any{"php": ""}, "now follows the default PHP")
 	case "sites", "ls", "links", "parked":
 		err = cmdSites()
+	case "graph":
+		err = cmdGraph(rest)
+	case "graphs":
+		err = cmdGraphs()
 	case "link":
 		err = cmdLink(rest)
 	case "unlink":
@@ -224,6 +228,12 @@ func usage() {
   cove share [site]             Give a site a public https URL (Cloudflare tunnel; unshare to stop)
   cove new <name>               Create a new Laravel app in your parked folder
 
+%sCODE GRAPHS%s
+  cove install graphify         Install graphify (own Python, nothing on your PATH)
+  cove graph [site...]          Build a site's code graph + Obsidian pages (no name: the site you are in)
+  cove graph --all              Build every site's graph, the merged graph and the vault index
+  cove graphs                   List graphs: current, stale (and why) or not built
+
 %sMORE%s
   cove db [create|drop <name>]  List or manage MySQL databases
   cove install nginx|mysql|redis|postgres|composer   Install or upgrade a component
@@ -234,7 +244,7 @@ func usage() {
   cove doctor                   Diagnose ports, DNS and certificates
   cove update [--check]         Install the latest Cove release (uses your gh login)
   cove uninstall                Remove Cove (asks before deleting databases and config)
-`, cAccent+cBold, appVersion, cReset, cBold, cReset, cBold, cReset, cBold, cReset, cBold, cReset, cBold, cReset)
+`, cAccent+cBold, appVersion, cReset, cBold, cReset, cBold, cReset, cBold, cReset, cBold, cReset, cBold, cReset, cBold, cReset)
 }
 
 func ok(msg string)   { fmt.Println(cGreen + "✓ " + cReset + msg) }
@@ -363,13 +373,14 @@ func cmdStatus() error {
 
 func cmdInstall(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: cove install php [version] | nginx | mysql | redis | postgres | composer | cloudflared | node [major]")
+		return fmt.Errorf("usage: cove install php [version] | nginx | mysql | redis | postgres | composer | cloudflared | node [major] | graphify")
 	}
 	branch := ""
 	if len(args) > 1 {
 		branch = args[1]
 	}
-	if running() {
+	// graphify touches no running service, so it installs right here (an older daemon wouldn't know it).
+	if running() && args[0] != "graphify" {
 		// Let the daemon do it so it can pause/resume the affected service.
 		body, _ := json.Marshal(map[string]string{"what": args[0], "branch": branch})
 		req, _ := http.NewRequest("POST", apiBase()+"/api/install", bytes.NewReader(body))
@@ -910,6 +921,9 @@ func cmdDoctor() {
 	if node, err := exec.LookPath("node"); err == nil && len(installedNode()) > 0 {
 		// A system-wide Node (machine PATH) is found before Cove's user-PATH shim.
 		check(strings.EqualFold(filepath.Dir(node), binDir()), "node on PATH is Cove's", node+" comes first (system PATH wins) — uninstall that Node.js to use Cove's")
+	}
+	if v := graphifyVersion(); v != "" { // optional: only checked once installed
+		check(v == graphifyPin, "graphify "+v+" installed (pin "+graphifyPin+")", "cove install graphify")
 	}
 	check(nrptInstalled(c.TLD), "*."+c.TLD+" DNS rule present", "cove dns")
 	daemon := running()

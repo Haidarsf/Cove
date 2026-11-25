@@ -69,9 +69,34 @@ cove share [site] | unshare [site]  public https link via a Cloudflare quick tun
 cove logs [name] [-f] [-n 100]      cove logs php -f, cove logs nginx -f
 cove db [create|drop name]
 cove new my-app                     composer create-project laravel/laravel → my-app.test
+cove install graphify               code graphs: graphify in Cove's own Python
+cove graph [site...] | --all        build code graphs + Obsidian pages (no name: the site you are in)
+cove graphs                         list graphs: current, stale (and why) or not built
 cove doctor | trust | dns | hosts | autostart on|off
 cove uninstall                      also under Settings → Apps; asks before deleting data
 ```
+
+## Code graphs
+
+`cove graph` maps a site's code with [graphify](https://pypi.org/project/graphifyy/): every class, function and
+module becomes a node, every call, import and inheritance an edge, grouped into communities. It runs offline
+(local AST, no API key) and writes nothing into your project.
+
+- **Install**: `cove install graphify` downloads a standalone CPython (python-build-standalone, SHA-256 verified)
+  into `python\` and pip-installs the pinned graphify there; your system Python and PATH are not used.
+- **Output**: `graphs\<site>\` (graph.json, GRAPH_REPORT.md, `cove-graph.json` with counts, commit and excludes),
+  `graphs\merged-graph.json` (all sites, for cross-site questions) and an Obsidian vault in `vault\`
+  (`index.md`, one folder of community pages per site).
+- **What is graphed**: the site's own code. Always left out: `node_modules`, `vendor`, build output, minified
+  and source-map files, and bundled scripts (50 KB+ files whose lines average over 300 characters, e.g.
+  Filament's published assets). Per framework: Laravel `storage`, `bootstrap/cache`, `public/build`,
+  `public/vendor`; Symfony `var`, `public/bundles`; WordPress core, uploads, caches, the default themes and
+  every plugin published on wordpress.org (its `readme.txt` has a `Stable tag:`). Your own themes and plugins stay.
+- **Your rules**: `graph_exclude` in `config.json` adds gitignore-style patterns per site, applied last, so
+  `!pattern` re-includes something Cove left out:
+  `"graph_exclude": {"shop": ["/wp-content/plugins/big-vendor-plugin/", "!/wp-content/plugins/my-fork/"]}`.
+- **Staleness**: `cove graphs` marks a graph stale after new commits, file changes, a graphify upgrade or
+  changed exclude rules; `cove graph <site>` rebuilds it. Graphs of sites that are gone are dropped on the next build.
 
 ## Customising
 

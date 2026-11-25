@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"golang.org/x/sys/windows"
 )
 
 type Site struct {
@@ -69,19 +71,48 @@ func findSite(name string) (Site, bool) {
 }
 
 // siteForDir resolves the site whose folder contains dir (used by CLI commands
-// run without a name, like `cove secure` inside a project).
+// run without a name, like `cove secure` inside a project). Both sides are
+// compared as real paths, so a shell in D:\Dev\Sites\app finds the site parked
+// through a junction such as %USERPROFILE%\Sites -> D:\Dev\Sites.
 func siteForDir(d string) (Site, bool) {
-	d, _ = filepath.Abs(d)
+	d = realPath(d)
 	best := Site{}
+	bestLen := 0
 	for _, s := range listSites() {
-		p, _ := filepath.Abs(s.Path)
+		p := realPath(s.Path)
 		if strings.EqualFold(d, p) || strings.HasPrefix(strings.ToLower(d), strings.ToLower(p)+`\`) {
-			if len(p) > len(best.Path) {
-				best = s
+			if len(p) > bestLen {
+				best, bestLen = s, len(p)
 			}
 		}
 	}
 	return best, best.Name != ""
+}
+
+// realPath is p with junctions and symlinks resolved (the final path Windows
+// opens), or its absolute form when it can't be opened.
+func realPath(p string) string {
+	abs, _ := filepath.Abs(p)
+	f, err := os.Open(abs)
+	if err != nil {
+		return abs
+	}
+	defer f.Close()
+	buf := make([]uint16, windows.MAX_PATH)
+	for {
+		n, err := windows.GetFinalPathNameByHandle(windows.Handle(f.Fd()), &buf[0], uint32(len(buf)), 0)
+		if err != nil || n == 0 {
+			return abs
+		}
+		if int(n) < len(buf) {
+			s := windows.UTF16ToString(buf[:n])
+			if strings.HasPrefix(s, `\\?\UNC\`) {
+				return `\\` + s[len(`\\?\UNC\`):]
+			}
+			return strings.TrimPrefix(s, `\\?\`)
+		}
+		buf = make([]uint16, n+1)
+	}
 }
 
 func makeSite(c Config, name, path string, linked bool) Site {

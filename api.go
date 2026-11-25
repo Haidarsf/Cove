@@ -465,6 +465,8 @@ func runInstall(what, branch string, w io.Writer) error {
 		return installComposer(w)
 	case "node":
 		return installNode(branch, w)
+	case "graphify":
+		return installGraphify(w)
 	}
 	return fmt.Errorf("unknown component %q", what)
 }
