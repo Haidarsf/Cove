@@ -162,8 +162,8 @@ func serveAPI(ln net.Listener) {
 	mux.HandleFunc("POST /api/db", func(w http.ResponseWriter, r *http.Request) {
 		var body struct{ Name string }
 		json.NewDecoder(r.Body).Decode(&body)
-		if !regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`).MatchString(body.Name) {
-			reply(w, nil, fmt.Errorf("database names may contain letters, digits and _"))
+		if !dbNameRe.MatchString(body.Name) {
+			reply(w, nil, fmt.Errorf("database names may contain letters, digits, _ and -"))
 			return
 		}
 		_, err := mysqlExec("CREATE DATABASE IF NOT EXISTS `" + body.Name + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
@@ -171,10 +171,11 @@ func serveAPI(ln net.Listener) {
 	})
 	mux.HandleFunc("DELETE /api/db/{name}", func(w http.ResponseWriter, r *http.Request) {
 		name := r.PathValue("name")
-		if !regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`).MatchString(name) || name == "mysql" || name == "sys" {
+		if !dbNameRe.MatchString(name) || name == "mysql" || name == "sys" {
 			reply(w, nil, fmt.Errorf("refusing to drop %q", name))
 			return
 		}
+		closeDBPool("mysql", name)
 		_, err := mysqlExec("DROP DATABASE IF EXISTS `" + name + "`")
 		reply(w, map[string]bool{"ok": err == nil}, err)
 	})
@@ -228,9 +229,12 @@ func serveAPI(ln net.Listener) {
 			reply(w, nil, fmt.Errorf("refusing to drop %q", name))
 			return
 		}
+		closeDBPool("pg", name)
 		_, err := pgExec(`DROP DATABASE IF EXISTS "` + name + `" WITH (FORCE)`)
 		reply(w, map[string]bool{"ok": err == nil}, err)
 	})
+
+	registerDBAdmin(mux)
 
 	http.Serve(ln, guard(mux))
 }

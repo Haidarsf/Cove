@@ -21,7 +21,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 14.5px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 /* Slim scrollbars that sit on the page instead of a grey system gutter. */
 ::-webkit-scrollbar { width: 12px; height: 12px; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
@@ -234,6 +234,60 @@ tr:last-child td { border-bottom: 0; }
 .kv > div:nth-child(odd) { color: var(--ink-3); font-weight: 600; font-size: 13px; }
 .kv > div:nth-last-child(-n+2) { border-bottom: 0; }
 
+/* databases */
+.more .menu.down { bottom: auto; top: calc(100% + 6px); }
+.db-acts { display: flex; gap: 4px; justify-content: flex-end; align-items: center; }
+td a.dbname { color: var(--ink); font-weight: 650; }
+td a.dbname:hover { color: var(--sea); }
+.back { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-3); margin-bottom: 6px; }
+.back:hover { color: var(--sea); }
+.dbx { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 18px; height: calc(100vh - 220px); min-height: 460px; }
+.dbx-side, .dbx-main { display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+.dbx-side .find { padding: 10px; border-bottom: 1px solid var(--line); }
+.dbx-side .find input { width: 100%; padding: 6px 13px; font-size: 13px; }
+.dbx-tables { overflow: auto; padding: 6px; flex: 1; }
+.dbx-tables a { display: flex; align-items: baseline; gap: 8px; padding: 6px 10px; border-radius: 9px; color: var(--ink-2); font: 12.5px var(--mono); }
+.dbx-tables a b { font-weight: inherit; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dbx-tables a span { color: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+.dbx-tables a i { font-style: normal; font-size: 10px; color: var(--amber); }
+.dbx-tables a:hover { background: var(--surface-2); color: var(--ink); }
+.dbx-tables a.on { background: var(--sea-soft); color: var(--sea); font-weight: 600; }
+.dbx-tables .sql { font-family: inherit; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+.dbx-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.dbx-head .seg { margin-top: 0; }
+.dbx-head .tname { font: 600 14px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dbx-head input { padding: 5px 13px; font-size: 13px; width: 200px; }
+.dbx-head .sp { flex: 1; }
+.dbx-body { flex: 1; overflow: auto; min-height: 0; }
+.grid table { width: max-content; min-width: 100%; }
+.grid th { position: sticky; top: 0; z-index: 1; background: var(--surface); padding: 8px 14px; white-space: nowrap; cursor: pointer; user-select: none; color: var(--ink-2); box-shadow: inset 0 -1px 0 var(--line); border-bottom: 0; }
+.grid th:hover { color: var(--sea); }
+.grid th small { display: block; font-weight: 500; color: var(--ink-3); font-size: 10.5px; font-family: var(--mono); }
+.grid th .k { color: var(--amber); margin-left: 4px; }
+.grid td { padding: 6px 14px; font: 12px/1.5 var(--mono); white-space: nowrap; max-width: 340px; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+.grid td.null { color: var(--ink-3); font-style: italic; }
+.grid td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.grid tbody tr:hover td { background: var(--surface-2); }
+.grid td.rn { color: var(--ink-3); text-align: right; padding-right: 6px; user-select: none; }
+.grid.static th { cursor: default; }
+.grid.static th:hover { color: var(--ink-2); }
+.dbx-foot { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); flex-wrap: wrap; }
+.dbx-foot .sp { flex: 1; }
+.dbx-foot select { padding: 3px 28px 3px 10px; font-size: 12.5px; background-position: right 9px center; background-size: 12px; }
+.sqlbox { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.sqlbox textarea { width: 100%; min-height: 120px; resize: vertical; border: 0; outline: none; border-radius: 12px; padding: 12px 14px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); font: 12.5px/1.6 var(--mono); tab-size: 2; }
+.sqlbox textarea:focus { box-shadow: inset 0 0 0 2px var(--sea-2); }
+.sqlbox .row { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-3); flex-wrap: wrap; }
+.qres { padding: 12px 16px; font-size: 13px; color: var(--ink-2); }
+.qres.bad { color: var(--coral); font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap; }
+.ddl { margin: 0; padding: 14px 18px; font: 12px/1.6 var(--mono); white-space: pre-wrap; color: var(--ink); background: var(--surface-2); border-radius: 12px; margin: 0 16px 16px; overflow: auto; }
+.sub { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 18px 16px 8px; }
+dialog.cellv { border: 0; padding: 0; width: min(760px, calc(100vw - 32px)); background: var(--surface); color: var(--ink); border-radius: var(--r); box-shadow: var(--shadow), 0 30px 80px -20px rgba(0,0,0,.5); }
+dialog.cellv::backdrop { background: rgba(10,22,21,.45); backdrop-filter: blur(3px); }
+dialog.cellv header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); font: 600 13px var(--mono); }
+dialog.cellv header span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+dialog.cellv pre { margin: 0; padding: 16px 18px; max-height: 60vh; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12.5px/1.6 var(--mono); }
+
 .toasts { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 20; align-items: center; }
 .toasts div { background: var(--deep); color: #e9fbf8; padding: 10px 18px; border-radius: 999px; font-weight: 550; box-shadow: 0 12px 30px -10px rgba(0,0,0,.45); animation: rise .25s ease; max-width: 90vw; }
 .toasts div.bad { background: var(--coral); }
@@ -250,6 +304,9 @@ tr:last-child td { border-bottom: 0; }
   .svc-list .svc { grid-template-columns: 40px 1fr auto; }
   .svc .desc, .svc .acts { display: none; }
   .kv { grid-template-columns: 1fr; }
+  .dbx { grid-template-columns: 1fr; height: auto; }
+  .dbx-side { max-height: 220px; }
+  .dbx-main { height: 70vh; }
 }
 </style>
 </head>
@@ -261,6 +318,8 @@ tr:last-child td { border-bottom: 0; }
 </div></header>
 <main class="wrap" id="view"></main>
 <div class="toasts" id="toasts"></div>
+<input type="file" id="impf" hidden accept=".sql,.gz,.dump,.backup,.txt" onchange="impPicked(this.files[0])">
+<dialog class="cellv" id="cellv"><header><span id="cellvn"></span><button class="btn sm" onclick="navigator.clipboard.writeText($('#cellvt').textContent).then(()=>toast('Copied'))">Copy</button><button class="btn sm plain" onclick="$('#cellv').close()">Close</button></header><pre id="cellvt"></pre></dialog>
 <div class="offline" id="offline"><div class="panel"><h3 style="margin-top:0">Cove isn't running</h3><p class="hint">Start it from the Start menu or run <code>cove up</code>. This page reconnects by itself.</p></div></div>
 
 <script>
@@ -588,36 +647,243 @@ async function node() {
 }
 
 // ---------- Databases ----------
+const ENGINES = { mysql: 'MySQL', pg: 'PostgreSQL' };
+const dbHref = (e, n, t) => `#db/${e}/${encodeURIComponent(n)}${t ? '/' + encodeURIComponent(t) : ''}`;
+const dbApi = (e, n, rest) => `/api/dbx/${e}/${encodeURIComponent(n)}/${rest}`;
+const fmtN = n => Number(n || 0).toLocaleString();
+const fmtMB = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const KEBAB = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+function busy(msg) { const d = document.createElement('div'); d.textContent = msg; $('#toasts').append(d); return { set: m => d.textContent = m, done: () => d.remove() }; }
+// Close open menus when clicking anywhere else, or on one of their items.
+document.addEventListener('click', e => document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.menu button')) d.open = false; }));
+
+const dbRowActs = (e, n) => `<div class="db-acts"><a class="btn sm plain" href="${dbHref(e, n)}">Browse</a>
+  <details class="more"><summary class="btn sm plain" aria-label="More actions" title="More actions">${KEBAB}</summary><div class="menu down">
+    <button onclick="dbImport('${e}','${js(n)}')">Import .sql file…</button>
+    <button onclick="dbExport('${e}','${js(n)}')">Export as .sql</button>
+    <button onclick="dbExport('${e}','${js(n)}',true)">Export as .sql.gz</button>
+    <button class="warn" onclick="${e === 'pg' ? 'pgDrop' : 'drop'}('${js(n)}')">Drop database</button>
+  </div></details></div>`;
+
 async function db() {
+  const [e, n, ...t] = arg.split('/');
+  if (ENGINES[e] && n) return dbView(e, decodeURIComponent(n), decodeURIComponent(t.join('/')));
+  DBX = {};
   $('#view').innerHTML = `<div class="title"><div><h1>Databases</h1><p>MySQL on <code>127.0.0.1:${status.ports.mysql}</code>, user <code>root</code>, no password.</p></div><div class="sp"></div>
-    <input type="text" id="dbn" placeholder="new_database" style="width:210px" onkeydown="if(event.key==='Enter')mk()"><button class="btn fill" onclick="mk()">Create</button></div>
+    <input type="text" id="dbn" placeholder="new_database" style="width:210px" onkeydown="if(event.key==='Enter')mk()"><button class="btn fill" onclick="mk()">Create</button>
+    <button class="btn" title="Create a database from a .sql or .sql.gz dump" onclick="dbImport('mysql','',true)">Import dump…</button></div>
     <div class="panel" id="dbl"><div class="empty">Loading…</div></div>
     <div id="pgs"></div>`;
   pgList();
   try {
     const d = (await api('/api/db')).filter(x => !x.system);
     $('#dbl').innerHTML = d.length ? `<table><thead><tr><th>Database</th><th>Tables</th><th>Size</th><th></th></tr></thead><tbody>${d.map(x => `
-      <tr><td><b>${esc(x.name)}</b></td><td>${esc(x.tables)}</td><td>${esc(x.size_mb)} MB</td><td style="text-align:right"><button class="btn sm plain warn" onclick="drop('${esc(x.name)}')">Drop</button></td></tr>`).join('')}</tbody></table>`
-      : '<div class="empty"><b>No databases yet</b>Create one above.</div>';
+      <tr><td><a class="dbname" href="${dbHref('mysql', x.name)}">${esc(x.name)}</a></td><td>${esc(x.tables)}</td><td>${esc(x.size_mb)} MB</td><td>${dbRowActs('mysql', x.name)}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty"><b>No databases yet</b>Create one above, or import a dump.</div>';
   } catch (e) { $('#dbl').innerHTML = `<div class="empty"><b>MySQL isn't reachable</b>${esc(e.message)}</div>`; }
 }
 async function pgList() {
   const pg = status.services.find(s => s.name === 'postgres');
   if (!pg?.installed) return;
   $('#pgs').innerHTML = `<div class="title" style="margin-top:28px"><div><h1 style="font-size:20px">PostgreSQL</h1><p>On <code>127.0.0.1:${status.ports.postgres}</code>, user <code>postgres</code>, no password.</p></div><div class="sp"></div>
-    <input type="text" id="pgn" placeholder="new_database" style="width:210px" onkeydown="if(event.key==='Enter')pgMk()"><button class="btn fill" onclick="pgMk()">Create</button></div>
+    <input type="text" id="pgn" placeholder="new_database" style="width:210px" onkeydown="if(event.key==='Enter')pgMk()"><button class="btn fill" onclick="pgMk()">Create</button>
+    <button class="btn" title="Create a database from a .sql, .sql.gz or pg_dump file" onclick="dbImport('pg','',true)">Import dump…</button></div>
     <div class="panel" id="pgl"><div class="empty">Loading…</div></div>`;
   try {
     const d = await api('/api/pg');
     $('#pgl').innerHTML = d?.length ? `<table><thead><tr><th>Database</th><th>Size</th><th></th></tr></thead><tbody>${d.map(x => `
-      <tr><td><b>${esc(x.name)}</b></td><td>${esc(x.size_mb)} MB</td><td style="text-align:right"><button class="btn sm plain warn" onclick="pgDrop('${esc(x.name)}')">Drop</button></td></tr>`).join('')}</tbody></table>`
-      : '<div class="empty"><b>No databases yet</b>Create one above.</div>';
+      <tr><td><a class="dbname" href="${dbHref('pg', x.name)}">${esc(x.name)}</a></td><td>${esc(x.size_mb)} MB</td><td>${dbRowActs('pg', x.name)}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty"><b>No databases yet</b>Create one above, or import a dump.</div>';
   } catch (e) { $('#pgl').innerHTML = `<div class="empty"><b>PostgreSQL isn't reachable</b>${esc(e.message)}</div>`; }
 }
+const afterDrop = () => { if (arg) location.hash = '#db'; else db(); };
 const pgMk = () => act(() => post('/api/pg', { name: $('#pgn').value.trim() }), 'Database created').then(db);
-const pgDrop = n => confirm(`Drop ${n}? All of its data will be deleted.`) && act(() => api('/api/pg/' + encodeURIComponent(n), { method: 'DELETE' }), `${n} dropped`).then(db);
+const pgDrop = n => confirm(`Drop ${n}? All of its data will be deleted.`) && act(() => api('/api/pg/' + encodeURIComponent(n), { method: 'DELETE' }), `${n} dropped`).then(afterDrop);
 const mk = () => act(() => post('/api/db', { name: $('#dbn').value.trim() }), 'Database created').then(db);
-const drop = n => confirm(`Drop ${n}? All of its data will be deleted.`) && act(() => api('/api/db/' + encodeURIComponent(n), { method: 'DELETE' }), `${n} dropped`).then(db);
+const drop = n => confirm(`Drop ${n}? All of its data will be deleted.`) && act(() => api('/api/db/' + encodeURIComponent(n), { method: 'DELETE' }), `${n} dropped`).then(afterDrop);
+
+// Export: the server dumps to a temp file, then the browser gets a download.
+async function dbExport(e, n, gz, table) {
+  const b = busy(`Exporting ${table || n}…`);
+  try {
+    const r = await fetch(dbApi(e, n, 'export?') + new URLSearchParams({ gz: gz ? 1 : 0, t: table || '' }));
+    if (!r.ok) throw new Error((await r.text()).trim() || r.statusText);
+    const fn = (r.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/)?.[1] || n + '.sql';
+    const blob = await r.blob(), url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = fn; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast(`Downloaded ${fn} (${fmtMB(blob.size)})`);
+  } catch (err) { toast(err.message, true); } finally { b.done(); }
+}
+
+// Import: pick a file, then stream it to mysql / psql / pg_restore. `fresh`
+// creates the database first, named from the box above or from the file name.
+let impTarget = null;
+function dbImport(e, n, fresh) { impTarget = { e, n, fresh }; const f = $('#impf'); f.value = ''; f.click(); }
+async function impPicked(file) {
+  if (!file || !impTarget) return;
+  let { e, n, fresh } = impTarget; impTarget = null;
+  const size = fmtMB(file.size);
+  if (fresh) {
+    n = $(e === 'pg' ? '#pgn' : '#dbn')?.value.trim() || file.name.replace(/(\.(sql|gz|dump|backup|txt))+$/i, '').replace(/-\d{4}-\d\d-\d\d-\d{4}$/, '').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 64);
+    if (!confirm(`Create the ${ENGINES[e]} database "${n}" and import ${file.name} (${size}) into it?`)) return;
+    try { await post(e === 'pg' ? '/api/pg' : '/api/db', { name: n }); } catch (err) { return toast(err.message, true); }
+  } else if (!confirm(`Import ${file.name} (${size}) into ${n}?\nTables in the file replace tables of the same name.`)) return;
+  const b = busy(`Uploading ${file.name}…`), xhr = new XMLHttpRequest();
+  xhr.open('POST', dbApi(e, n, 'import'));
+  xhr.setRequestHeader('X-Cove', '1');
+  xhr.upload.onprogress = ev => ev.lengthComputable && b.set(ev.loaded < ev.total ? `Uploading ${file.name} · ${Math.round(ev.loaded / ev.total * 100)}%` : `Importing into ${n}…`);
+  await new Promise(res => { xhr.onloadend = res; xhr.send(file); });
+  b.done();
+  let d = {}; try { d = JSON.parse(xhr.responseText); } catch {}
+  if (xhr.status === 200) toast(`Imported ${file.name} into ${n} in ${(d.seconds || 0).toFixed(1)}s`);
+  else toast(d.error || `Import failed (${xhr.status || 'connection lost'})`, true);
+  if (route !== 'db') return;
+  if (fresh) location.hash = dbHref(e, n);
+  else if (DBX.key === e + '/' + n) { await dbxLoadTables(); dbxSide(); dbxMain(); }
+  else db();
+}
+
+// ---------- Database browser ----------
+let DBX = {};
+async function dbView(e, n, table) {
+  const key = e + '/' + n;
+  if (DBX.key !== key || !$('#dbx')) {
+    DBX = { key, e, n, tables: [], tab: 'data', page: 1, per: 50, sort: '', dir: 'asc', q: '', sql: '', filter: '' };
+    $('#view').innerHTML = `<div class="title"><div><a class="back" href="#db">← Databases</a><h1>${esc(n)}</h1><p id="dbxsum">${ENGINES[e]}</p></div><div class="sp"></div>
+      <button class="btn" onclick="dbImport('${e}','${js(n)}')">Import…</button>
+      <details class="more"><summary class="btn">Export</summary><div class="menu down">
+        <button onclick="dbExport('${e}','${js(n)}')">Whole database · .sql</button>
+        <button onclick="dbExport('${e}','${js(n)}',true)">Whole database · .sql.gz</button></div></details>
+      <button class="btn plain warn" onclick="${e === 'pg' ? 'pgDrop' : 'drop'}('${js(n)}')">Drop</button></div>
+      <div class="dbx" id="dbx"><div class="panel dbx-side"><div class="find"><input type="text" id="dbxf" placeholder="Filter tables…" oninput="DBX.filter=this.value;dbxSide()"></div><div class="dbx-tables" id="dbxt"><div class="empty">Loading…</div></div></div>
+      <div class="panel dbx-main" id="dbxm"></div></div>`;
+    try { await dbxLoadTables(); } catch (err) { $('#dbxt').innerHTML = ''; $('#dbxm').innerHTML = `<div class="empty"><b>Can't open ${esc(n)}</b>${esc(err.message)}</div>`; return; }
+  }
+  if (DBX.table !== table) Object.assign(DBX, { table, page: 1, sort: '', dir: 'asc', q: '', tab: table ? (DBX.tab === 'sql' ? 'data' : DBX.tab) : 'sql' });
+  dbxSide(); dbxMain();
+}
+async function dbxLoadTables() {
+  DBX.tables = await api(dbApi(DBX.e, DBX.n, 'tables'));
+  const mb = DBX.tables.reduce((a, t) => a + (+t.size_mb || 0), 0);
+  $('#dbxsum').textContent = `${ENGINES[DBX.e]} · ${DBX.tables.length} table${DBX.tables.length === 1 ? '' : 's'} · ${mb.toFixed(2)} MB`;
+}
+function dbxSide() {
+  const q = DBX.filter.toLowerCase(), list = DBX.tables.filter(t => t.name.toLowerCase().includes(q));
+  $('#dbxt').innerHTML = `<a href="${dbHref(DBX.e, DBX.n)}" class="sql ${DBX.table ? '' : 'on'}"><b>SQL query</b></a>` + (list.map(t =>
+    `<a href="${dbHref(DBX.e, DBX.n, t.name)}" class="${t.name === DBX.table ? 'on' : ''}" title="${esc(t.name)} · ~${fmtN(t.rows)} rows · ${esc(t.size_mb)} MB"><b>${esc(t.name)}</b>${t.kind === 'view' ? '<i>view</i>' : `<span>${fmtN(t.rows)}</span>`}</a>`).join('')
+    || `<div class="hint" style="padding:12px">${DBX.tables.length ? 'No match' : 'No tables yet'}</div>`);
+}
+function dbxMain() {
+  const t = DBX.tables.find(x => x.name === DBX.table);
+  if (DBX.table && !t) { $('#dbxm').innerHTML = `<div class="empty"><b>No table ${esc(DBX.table)}</b><a href="${dbHref(DBX.e, DBX.n)}">Back to ${esc(DBX.n)}</a></div>`; return; }
+  const tabs = t ? `<div class="seg">${[['data', 'Data'], ['structure', 'Structure'], ['sql', 'SQL']].map(([k, l]) => `<button class="${DBX.tab === k ? 'on' : ''}" onclick="DBX.tab='${k}';dbxMain()">${l}</button>`).join('')}</div>` : '';
+  const tacts = t ? `<details class="more"><summary class="btn sm plain" aria-label="Table actions" title="Table actions">${KEBAB}</summary><div class="menu down">
+      <button onclick="dbExport(DBX.e,DBX.n,false,DBX.table)">Export table · .sql</button>
+      ${t.kind === 'table' ? `<button class="warn" onclick="dbxTable('truncate')">Empty table…</button>` : ''}
+      <button class="warn" onclick="dbxTable('drop')">Drop ${t.kind}…</button></div></details>` : '';
+  $('#dbxm').innerHTML = `<div class="dbx-head">${t ? `<span class="tname" title="${esc(t.name)}">${esc(t.name)}</span>` : '<span class="tname">SQL query</span>'}${tabs}<span class="sp"></span>
+      ${DBX.tab === 'data' && t ? `<input type="text" id="dbxq" placeholder="Search rows…" value="${esc(DBX.q)}" oninput="clearTimeout(DBX.qt);DBX.qt=setTimeout(()=>{DBX.q=this.value;DBX.page=1;dbxData()},300)">` : ''}${tacts}</div>
+    <div class="dbx-body" id="dbxb"></div><div id="dbxft"></div>`;
+  if (DBX.tab === 'data' && t) dbxData();
+  else if (DBX.tab === 'structure' && t) dbxStructure();
+  else dbxSQL(t);
+}
+const isNumType = ty => /int|dec|numeric|float|double|real|serial|money/i.test(ty || '');
+const cellTd = (v, num, r, c) => v === null ? '<td class="null">NULL</td>' : `<td class="${num ? 'n' : ''}" ondblclick="cellView(${r},${c})" title="Double-click to see the full value">${esc(v.length > 200 ? v.slice(0, 200) + '…' : v)}</td>`;
+function gridHTML(cols, rows, opts = {}) {
+  const meta = opts.meta || [], num = cols.map(c => isNumType(meta.find(m => m.name === c)?.type));
+  return `<table><thead><tr>${opts.rownum ? '<th></th>' : ''}${cols.map(c => {
+    const m = meta.find(x => x.name === c), arrow = opts.sort === c ? (opts.dir === 'desc' ? ' ↓' : ' ↑') : '';
+    return `<th ${opts.sortable ? `onclick="dbxSort('${js(c)}')" title="Sort by ${esc(c)}"` : ''}>${esc(c)}${arrow}${m?.key === 'PRI' ? '<span class="k" title="Primary key">●</span>' : ''}${m ? `<small>${esc(m.type)}</small>` : ''}</th>`;
+  }).join('')}</tr></thead><tbody>${rows.map((r, ri) => `<tr>${opts.rownum ? `<td class="rn">${opts.rownum + ri}</td>` : ''}${r.map((v, ci) => cellTd(v, num[ci], ri, ci)).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function cellView(r, c) {
+  const g = DBX.grid; if (!g) return;
+  let s = g.rows[r][c] ?? 'NULL';
+  if (/^\s*[\[{]/.test(s)) try { s = JSON.stringify(JSON.parse(s), null, 2); } catch {}
+  $('#cellvn').textContent = g.columns[c];
+  $('#cellvt').textContent = s;
+  $('#cellv').showModal();
+}
+async function dbxData() {
+  const b = $('#dbxb'), seq = DBX.seq = (DBX.seq || 0) + 1;
+  if (!b.innerHTML) b.innerHTML = '<div class="empty">Loading…</div>';
+  let d;
+  try { d = await api(dbApi(DBX.e, DBX.n, 'rows?') + new URLSearchParams({ t: DBX.table, page: DBX.page, per: DBX.per, sort: DBX.sort, dir: DBX.dir, q: DBX.q })); }
+  catch (err) { if (seq === DBX.seq && $('#dbxb')) { $('#dbxb').innerHTML = `<div class="qres bad">${esc(err.message)}</div>`; $('#dbxft').innerHTML = ''; } return; }
+  if (seq !== DBX.seq || $('#dbxb') !== b) return;
+  DBX.grid = d;
+  b.className = 'dbx-body grid';
+  const from = d.total ? (d.page - 1) * d.per + 1 : 0, to = Math.min(d.page * d.per, d.total), last = Math.max(1, Math.ceil(d.total / d.per));
+  b.innerHTML = d.rows.length ? gridHTML(d.columns, d.rows, { meta: d.meta, sortable: true, sort: DBX.sort, dir: DBX.dir, rownum: from })
+    : `<div class="empty"><b>${DBX.q ? 'No rows match' : 'No rows'}</b>${DBX.q ? 'Try a different search.' : 'This table is empty.'}</div>`;
+  b.scrollTop = 0;
+  $('#dbxft').innerHTML = `<div class="dbx-foot"><span>${d.total ? `${fmtN(from)}–${fmtN(to)} of ${fmtN(d.total)}` : '0 rows'}${DBX.q ? ` matching “${esc(DBX.q)}”` : ''}</span><span class="sp"></span>
+    <select onchange="DBX.per=+this.value;DBX.page=1;dbxData()">${[25, 50, 100, 250, 500].map(n => `<option ${n === d.per ? 'selected' : ''} value="${n}">${n} / page</option>`).join('')}</select>
+    <button class="btn sm" ${d.page <= 1 ? 'disabled' : ''} onclick="DBX.page=1;dbxData()" title="First page">«</button>
+    <button class="btn sm" ${d.page <= 1 ? 'disabled' : ''} onclick="DBX.page--;dbxData()">Prev</button>
+    <span>Page ${fmtN(d.page)} of ${fmtN(last)}</span>
+    <button class="btn sm" ${d.page >= last ? 'disabled' : ''} onclick="DBX.page++;dbxData()">Next</button>
+    <button class="btn sm" ${d.page >= last ? 'disabled' : ''} onclick="DBX.page=${last};dbxData()" title="Last page">»</button></div>`;
+}
+function dbxSort(c) {
+  if (DBX.sort !== c) { DBX.sort = c; DBX.dir = 'asc'; } else if (DBX.dir === 'asc') DBX.dir = 'desc'; else DBX.sort = '';
+  DBX.page = 1; dbxData();
+}
+async function dbxStructure() {
+  const b = $('#dbxb');
+  b.innerHTML = '<div class="empty">Loading…</div>';
+  try {
+    const d = await api(dbApi(DBX.e, DBX.n, 'structure?') + new URLSearchParams({ t: DBX.table }));
+    if ($('#dbxb') !== b) return;
+    b.className = 'dbx-body';
+    b.innerHTML = `<div class="grid static"><table><thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Key</th><th>Extra</th></tr></thead><tbody>${d.columns.map(c => `
+      <tr><td><b>${esc(c.name)}</b></td><td>${esc(c.type)}</td><td>${c.nullable ? 'yes' : '<span class="hint">no</span>'}</td><td class="${c.default === null ? 'null' : ''}">${c.default === null ? (c.nullable ? 'NULL' : '—') : esc(c.default)}</td><td>${c.key ? `<span class="chip ${c.key === 'PRI' ? 'gr' : ''}">${esc(c.key)}</span>` : ''}</td><td>${esc(c.extra)}</td></tr>`).join('')}</tbody></table></div>
+      ${d.indexes.length ? `<div class="sub">Indexes</div><div class="grid static"><table><thead><tr><th>Name</th><th>${DBX.e === 'pg' ? 'Definition' : 'Columns'}</th><th>Unique</th></tr></thead><tbody>${d.indexes.map(i => `
+        <tr><td><b>${esc(i.name)}</b></td><td>${esc(i.columns)}</td><td>${i.unique ? 'yes' : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${d.ddl ? `<div class="sub">Definition</div><pre class="ddl">${esc(d.ddl)}</pre>` : ''}`;
+  } catch (err) { b.innerHTML = `<div class="qres bad">${esc(err.message)}</div>`; }
+}
+function dbxSQL(t) {
+  const qi = n => DBX.e === 'pg' ? n.split('.').map(p => '"' + p.replace(/"/g, '""') + '"').join('.') : '`' + n.replace(/`/g, '``') + '`';
+  const first = t || DBX.tables[0];
+  if (!DBX.sql && first) DBX.sql = `SELECT * FROM ${qi(first.name)} LIMIT 100;`;
+  const b = $('#dbxb');
+  b.className = 'dbx-body';
+  b.innerHTML = `<div class="sqlbox"><textarea id="dbxsql" spellcheck="false" placeholder="SELECT …" oninput="DBX.sql=this.value"
+      onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();dbxRun()}">${esc(DBX.sql)}</textarea>
+    <div class="row"><button class="btn fill sm" onclick="dbxRun()">Run</button><span>Ctrl+Enter · runs against <b>${esc(DBX.n)}</b> · results capped at 1,000 rows</span></div></div>
+    <div id="dbxres"></div>`;
+  $('#dbxsql').focus();
+}
+async function dbxRun() {
+  const out = $('#dbxres'), src = $('#dbxsql').value.trim();
+  if (!src) return;
+  if (/^\s*(drop|truncate)\b|\bdelete\s+from\b(?![\s\S]*\bwhere\b)/i.test(src) && !confirm('This statement deletes data. Run it?')) return;
+  out.innerHTML = '<div class="qres">Running…</div>';
+  try {
+    const d = await post(dbApi(DBX.e, DBX.n, 'query'), { sql: src });
+    if (d.columns) {
+      DBX.grid = d;
+      out.innerHTML = `<div class="qres">${fmtN(d.rows.length)} row${d.rows.length === 1 ? '' : 's'}${d.truncated ? ` (first ${fmtN(d.limit)} shown)` : ''} · ${d.ms.toFixed(1)} ms</div>
+        <div class="grid static">${gridHTML(d.columns, d.rows)}</div>`;
+    } else {
+      out.innerHTML = `<div class="qres">Done · ${fmtN(d.affected)} row${d.affected === 1 ? '' : 's'} affected · ${d.ms.toFixed(1)} ms</div>`;
+      await dbxLoadTables(); dbxSide();
+    }
+  } catch (err) { out.innerHTML = `<div class="qres bad">${esc(err.message)}</div>`; }
+}
+async function dbxTable(action) {
+  const t = DBX.table;
+  if (!confirm(action === 'drop' ? `Drop ${t}? It and all of its rows will be deleted.` : `Delete every row in ${t}?`)) return;
+  try {
+    await post(dbApi(DBX.e, DBX.n, 'table'), { table: t, action });
+    toast(action === 'drop' ? `${t} dropped` : `${t} emptied`);
+    await dbxLoadTables();
+    if (action === 'drop') location.hash = dbHref(DBX.e, DBX.n); else { dbxSide(); dbxMain(); }
+  } catch (err) { toast(err.message, true); }
+}
 
 async function checkUpdate() {
   const box = $('#coveup');
