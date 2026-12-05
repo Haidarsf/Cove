@@ -332,6 +332,9 @@ const ICON = {
 };
 let status = null, route = 'home', arg = '', logES = null, mailSel = null, dumpsNew = 0;
 const $ = s => document.querySelector(s);
+// setHTML skips a rewrite that would change nothing: rebuilding the nodes under the pointer every
+// refresh swallowed clicks that straddled it.
+const setHTML = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const js = s => esc(String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
 const svg = n => `<svg viewBox="0 0 24 24" fill="currentColor">${ICON[n]}</svg>`;
@@ -356,10 +359,10 @@ document.addEventListener('click', e => {
 });
 
 function drawNav() {
-  $('#tabs').innerHTML = TABS.map(([id, l]) => `<a href="#${id}" class="${route === id ? 'on' : ''}">${l}${id === 'mail' && status?.mail_unread ? `<span class="badge">${status.mail_unread}</span>` : ''}${id === 'dumps' && dumpsNew ? `<span class="badge">${dumpsNew}</span>` : ''}</a>`).join('');
+  setHTML($('#tabs'), TABS.map(([id, l]) => `<a href="#${id}" class="${route === id ? 'on' : ''}">${l}${id === 'mail' && status?.mail_unread ? `<span class="badge">${status.mail_unread}</span>` : ''}${id === 'dumps' && dumpsNew ? `<span class="badge">${dumpsNew}</span>` : ''}</a>`).join(''));
   if (!status) return;
   const inst = status.services.filter(s => s.installed), up = inst.filter(s => s.state === 'running').length;
-  $('#health').innerHTML = `<span class="pulse ${up === inst.length && up ? 'ok' : up ? 'part' : ''}"></span>${up}/${inst.length} running · PHP ${esc(status.default_php || '—')}`;
+  setHTML($('#health'), `<span class="pulse ${up === inst.length && up ? 'ok' : up ? 'part' : ''}"></span>${up}/${inst.length} running · PHP ${esc(status.default_php || '—')}`);
 }
 async function refresh() {
   try { status = await api('/api/status'); $('#offline').style.display = 'none'; }
@@ -395,7 +398,7 @@ const ago = s => !s ? '' : s < 60 ? s + 's' : s < 3600 ? Math.floor(s / 60) + 'm
 function home() {
   const s = status, inst = s.services.filter(x => x.installed), up = inst.filter(x => x.state === 'running').length;
   const all = up === inst.length && up > 0;
-  $('#view').innerHTML = `
+  setHTML($('#view'), `
     <section class="hero">
       <div class="hero-main">
         <svg class="waves" viewBox="0 0 320 120"><path d="M0 40c40-30 80 30 120 0s80 30 120 0 80 30 80 0M0 80c40-30 80 30 120 0s80 30 120 0 80 30 80 0" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/></svg>
@@ -446,7 +449,7 @@ function home() {
       <div>Redis</div><div><code>REDIS_CLIENT=predis</code> <code>REDIS_HOST=127.0.0.1</code> <code>REDIS_PORT=${s.ports.redis}</code><div class="hint">PHP for Windows has no phpredis extension, so run <code>composer require predis/predis</code></div></div>
       <div>New project</div><div><code>cove new my-app</code> → http://my-app.${esc(s.tld)}</div>
       <div>Parked folders</div><div>${s.paths.map(p => `<a href="#" class="mono" onclick="reveal('${js(p)}');return false">${esc(p)}</a>`).join('<br>')}</div>
-    </div>`;
+    </div>`);
 }
 async function svc(name, action) {
   await act(() => post(`/api/services/${name}/${action}`), `${name === 'all' ? 'Everything' : name} ${({start:'started',stop:'stopped',restart:'restarted'})[action]}`);
@@ -465,10 +468,20 @@ async function install(what, branch) {
 
 // ---------- Sites ----------
 async function sites() {
-  const [list, gr] = await Promise.all([api('/api/sites'), api('/api/graphs').catch(() => null)]), vers = status.php.map(p => p.branch);
-  const graphOf = Object.fromEntries((gr?.sites || []).map(g => [g.site, g]));
-  const graphChip = n => { const g = graphOf[n]; if (!g?.built) return '';
+  // Graph staleness walks every site's files when its cache is cold, so the tiles are drawn
+  // first and the graph chips added when it answers.
+  const gr = api('/api/graphs').catch(() => null);
+  const list = await api('/api/sites'), vers = status.php.map(p => p.branch);
+  if (route !== 'sites') return;
+  drawSites(list, vers);
+  const g = await gr;
+  if (g && route === 'sites' && $('.tiles')) document.querySelectorAll('.tile').forEach(t => {
+    const slot = t.querySelector('.gslot'); if (slot) slot.outerHTML = graphChipHTML(g.sites.find(x => x.site === t.dataset.n));
+  });
+}
+const graphChipHTML = g => { if (!g?.built) return '';
     return `<a class="chip ${g.stale ? 'stale' : 'gr'}" href="#graphs" title="${g.stale ? 'Code graph is stale: ' + esc(g.reason) : 'Code graph: ' + g.meta.nodes + ' nodes, ' + g.meta.edges + ' edges'}">graph · ${kNum(g.meta.nodes)}${g.stale ? ' · stale' : ''}</a>`; };
+function drawSites(list, vers) {
   const home = status.home.replace(/[\\/]\.cove$/i, ''), short = p => p.startsWith(home) ? '~' + p.slice(home.length) : p;
   $('#view').innerHTML = `
     <div class="title"><div><h1>Sites</h1><p>Every folder in a parked directory is served at <code>folder.${esc(status.tld)}</code>.</p></div><div class="sp"></div>
@@ -485,7 +498,7 @@ async function sites() {
           <div style="min-width:0;flex:1"><a class="host" href="${esc(s.url)}" target="_blank">${esc(s.host)}</a><div class="path" title="${esc(s.path)}">${esc(short(s.path))}</div></div>
           <a class="open" href="${esc(s.url)}" target="_blank" title="Open in browser" aria-label="Open ${esc(s.host)}"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a></div>
         <div class="meta"><span class="chip ${s.framework === 'Laravel' ? 'lv' : s.framework === 'WordPress' ? 'wp' : ''}">${esc(s.framework)}</span>
-          ${s.secure ? '<span class="chip tls">HTTPS</span>' : ''}${s.linked ? '<span class="chip">linked</span>' : ''}${graphChip(s.name)}
+          ${s.secure ? '<span class="chip tls">HTTPS</span>' : ''}${s.linked ? '<span class="chip">linked</span>' : ''}<span class="gslot" hidden></span>
           ${s.share ? `<a class="chip tls" href="${esc(s.share)}" target="_blank" title="Public link. Anyone can open it">shared · ${esc(s.share.replace('https://', '').split('.')[0])}</a>` : ''}
           <select class="php ${s.isolated ? 'pinned' : ''}" title="${s.isolated ? 'Pinned to PHP ' + esc(s.php) : 'Follows the default PHP'}" onchange="iso('${s.name}',this.value)"><option value="">PHP ${esc(status.default_php)}</option>${vers.map(v => `<option value="${v}" ${s.isolated && s.php === v ? 'selected' : ''}>PHP ${v}</option>`).join('')}</select></div>
         <div class="foot">
@@ -989,6 +1002,7 @@ async function go() {
   if (route !== 'logs') { logES?.close(); logES = null; }
   if (!status) await refresh();
   drawNav(); if (!status) return;
+  $('#view')._html = null;
   try { await VIEWS[route](); } catch (e) { toast(e.message, true); }
 }
 addEventListener('hashchange', go); go(); setInterval(refresh, 3000);
