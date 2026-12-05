@@ -69,6 +69,44 @@ func apiGraphs(w http.ResponseWriter, r *http.Request) {
 
 var graphBuildMu sync.Mutex
 
+// buildProgress is the graph build running in this process, so the dashboard can show it to any
+// page that opens while it runs, not only the one that started it.
+var buildProgress = &graphProgress{}
+
+type graphProgress struct {
+	sync.Mutex
+	running bool
+	sites   []string
+	index   int
+	started time.Time
+}
+
+func (p *graphProgress) begin(sites []string) {
+	p.Lock()
+	p.running, p.sites, p.index, p.started = true, sites, 0, time.Now()
+	p.Unlock()
+}
+func (p *graphProgress) at(i int) { p.Lock(); p.index = i; p.Unlock() }
+func (p *graphProgress) end()     { p.Lock(); p.running = false; p.Unlock() }
+
+// GET /api/graphs/build: the build in progress, if any. "external" is a build another process
+// (the CLI or an agent's `cove mcp`) holds the lock for; its steps aren't known here.
+func apiGraphBuildStatus(w http.ResponseWriter, r *http.Request) {
+	p := buildProgress
+	p.Lock()
+	st := map[string]any{"running": p.running}
+	if p.running {
+		st["sites"], st["index"], st["started"] = p.sites, p.index, p.started
+	}
+	p.Unlock()
+	if !p.running {
+		if fi, err := os.Stat(filepath.Join(dir("graphs"), ".lock")); err == nil && time.Since(fi.ModTime()) < 3*time.Hour {
+			st["running"], st["external"], st["started"] = true, true, fi.ModTime()
+		}
+	}
+	reply(w, st, nil)
+}
+
 // POST /api/graphs/build {"names": [...]} or {"all": true}: streams the build log as text.
 func apiGraphBuild(w http.ResponseWriter, r *http.Request) {
 	var body struct {

@@ -332,6 +332,27 @@ dialog.cellv pre { margin: 0; padding: 16px 18px; max-height: 60vh; overflow: au
 .offline { position: fixed; inset: 0; background: rgba(10,22,21,.55); backdrop-filter: blur(6px); display: none; place-items: center; z-index: 30; }
 .offline .panel { padding: 30px 34px; max-width: 400px; text-align: center; }
 
+/* graph build progress */
+.gbuild { padding: 14px 18px; margin-bottom: 20px; border-color: var(--line-2); }
+.gbuild.ok { border-color: rgba(52,211,153,.4); }
+.gbuild.bad { border-color: rgba(242,122,102,.5); }
+.gbuild-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13.5px; }
+.gbuild-h .grow { flex: 1; min-width: 0; }
+.gbuild-h .hint { font: 12px var(--mono); }
+.pbar { position: relative; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.pbar i { position: absolute; inset: 0 auto 0 0; background: var(--sea); border-radius: 999px; transition: width .4s ease; }
+.gbuild.bad .pbar i { background: var(--coral); }
+.pbar b { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(-45deg, var(--sea-soft) 0 6px, rgba(45,212,191,.35) 6px 12px); background-size: 17px 17px; animation: pstripe .8s linear infinite; transition: left .4s ease; }
+.pbar.indet i { width: 35% !important; animation: pindet 1.4s ease-in-out infinite; }
+@keyframes pstripe { to { background-position: 17px 0; } }
+@keyframes pindet { 0% { left: -35%; } 100% { left: 100%; } }
+.gtable tr.inbuild .st0 { display: none; }
+.state.spin::before { width: 9px; height: 9px; background: none; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:disabled:hover { border-color: var(--line-2); }
+@media (prefers-reduced-motion: reduce) { .pbar b, .pbar.indet i, .state.spin::before { animation: none; } }
+
 /* Ctrl K palette */
 dialog.cmdk { border: 1px solid var(--line-2); padding: 0; width: min(620px, calc(100vw - 32px)); margin-top: 12vh; background: var(--surface); color: var(--ink); border-radius: 14px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.55); }
 dialog.cmdk::backdrop { background: rgba(10,22,21,.5); backdrop-filter: blur(3px); }
@@ -401,7 +422,7 @@ const NAVI = {
   logs: '<path d="M4 6h16M4 12h10M4 18h13"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
 };
-let status = null, route = 'home', arg = '', logES = null, mailSel = null, dumpsNew = 0, graphStale = 0, graphBuilt = null;
+let status = null, route = 'home', arg = '', logES = null, mailSel = null, dumpsNew = 0, graphStale = 0, graphBuilt = null, gb = null, gbTick = null, gbPoll = null;
 const $ = s => document.querySelector(s);
 // setHTML skips a rewrite that would change nothing: rebuilding the nodes under the pointer every
 // refresh swallowed clicks that straddled it.
@@ -431,7 +452,8 @@ document.addEventListener('click', e => {
 function drawNav() {
   const extra = {
     sites: status ? `<span class="cnt">${status.sites}</span>` : '',
-    graphs: graphStale ? `<span class="badge warn">${graphStale} stale</span>` : '',
+    graphs: gb?.running ? `<span class="badge">${gb.external ? 'building' : `${Math.min(gb.index + 1, gb.total || gb.sites?.length || 1)}/${gb.total || gb.sites?.length || '?'}`}</span>`
+      : graphStale ? `<span class="badge warn">${graphStale} stale</span>` : '',
     php: status?.default_php ? `<span class="cnt mono">${esc(status.default_php)}</span>` : '',
     mail: status?.mail_unread ? `<span class="badge">${status.mail_unread}</span>` : '',
     dumps: dumpsNew ? `<span class="badge">${dumpsNew}</span>` : '',
@@ -647,7 +669,8 @@ let graphData = null;
 async function graphs() {
   $('#view').innerHTML = `<div class="title"><div style="flex:1 1 360px"><h1>Code graphs</h1><p>Maps of each site's own code, built offline by graphify. Coding agents query them; Obsidian browses them.</p></div>
       <span id="gacts"></span></div>
-    <div id="gbody"><div class="panel empty">Reading graphs…</div></div><div class="console" id="console"></div>`;
+    <div id="gbuild"></div>
+    <div id="gbody"><div class="panel empty">Reading graphs…</div></div>`;
   await drawGraphs();
 }
 async function drawGraphs() {
@@ -660,11 +683,11 @@ async function drawGraphs() {
   const built = d.sites.filter(g => g.built), stale = built.filter(g => g.stale), missing = d.sites.filter(g => !g.built);
   $('#gacts').innerHTML = d.graphify ? `
     <button class="btn" onclick="openObs('')" title="${d.obsidian ? 'Open the vault of every graph in Obsidian' : 'Obsidian is not installed'}">Open in Obsidian</button>
-    <button class="btn" onclick="rebuildGraphs({all:true})">Rebuild all</button>
-    ${stale.length ? `<button class="btn amber" onclick="rebuildGraphs({names:graphData.sites.filter(g=>g.stale).map(g=>g.site)})">Rebuild ${stale.length} stale</button>` : ''}` : '';
+    <button class="btn gbtn" onclick="rebuildGraphs({all:true})">Rebuild all</button>
+    ${stale.length ? `<button class="btn amber gbtn" onclick="rebuildGraphs({names:graphData.sites.filter(g=>g.stale).map(g=>g.site)})">Rebuild ${stale.length} stale</button>` : ''}` : '';
   if (!d.graphify) {
     $('#gbody').innerHTML = `<div class="panel empty"><b>graphify isn't installed</b>Cove installs it in its own Python, so nothing goes on your PATH.<br><br>
-      <button class="btn sea" onclick="install('graphify').then(graphs)">Install graphify</button></div>`;
+      <button class="btn sea" onclick="install('graphify').then(graphs)">Install graphify</button></div><div class="console" id="console"></div>`;
     return;
   }
   const nodes = built.reduce((n, g) => n + g.meta.nodes, 0);
@@ -678,15 +701,15 @@ async function drawGraphs() {
     </div>
     <div class="panel gtable"><table>
       <thead><tr><th>Site</th><th>Status</th><th class="num">Nodes</th><th class="num">Edges</th><th class="num">Communities</th><th>Top hubs</th><th></th></tr></thead>
-      <tbody>${d.sites.map(g => `<tr>
+      <tbody>${d.sites.map(g => `<tr data-site="${esc(g.site)}">
         <td><span class="site">${esc(g.site)}</span><span class="why">${esc(g.framework)} · ${g.built ? 'built ' + since(g.meta.built) : 'never built'}</span></td>
-        <td>${!g.built ? '<span class="state">not built</span>' : g.stale ? `<span class="state starting" title="${esc(g.reason)}">stale</span><span class="why">${esc(g.reason)}</span>` : '<span class="state running">current</span>'}</td>
+        <td><span class="bst"></span><span class="st0">${!g.built ? '<span class="state">not built</span>' : g.stale ? `<span class="state starting" title="${esc(g.reason)}">stale</span><span class="why">${esc(g.reason)}</span>` : '<span class="state running">current</span>'}</span></td>
         <td class="num">${g.built ? g.meta.nodes.toLocaleString() : ''}</td>
         <td class="num">${g.built ? g.meta.edges.toLocaleString() : ''}</td>
         <td class="num">${g.built ? g.meta.communities.toLocaleString() : ''}</td>
         <td><div class="hubs">${(g.meta.hubs || []).slice(0, 3).map(h => `<span class="hub" title="${esc(h.label)} · ${esc(h.file)} · ${h.degree} links">${esc(h.label.split(/[\\/]/).pop())}</span>`).join('')}</div></td>
         <td><div class="acts">${g.built ? `<button class="btn sm plain" onclick="openObs('${js(g.site)}')">Obsidian</button>` : ''}
-          <button class="btn sm ${!g.built ? 'sea' : g.stale ? '' : 'plain'}" onclick="rebuildGraphs({names:['${js(g.site)}']})">${g.built ? 'Rebuild' : 'Build'}</button></div></td>
+          <button class="btn sm gbtn ${!g.built ? 'sea' : g.stale ? '' : 'plain'}" onclick="rebuildGraphs({names:['${js(g.site)}']})">${g.built ? 'Rebuild' : 'Build'}</button></div></td>
       </tr>`).join('')}</tbody></table></div>
     <div class="label">Where they live</div>
     <div class="panel kv">
@@ -696,6 +719,8 @@ async function drawGraphs() {
       ${ag ? `<div>Coding agents</div><div>${agentsRow(ag.agents)}</div>` : ''}
       <div>Command line</div><div><code>cove graph</code> (the site you are in) · <code>cove graph --all</code> · <code>cove graphs</code> · <code>cove agents</code></div>
     </div>`;
+  drawBuild();
+  if (!gb) syncBuild();
 }
 function agentsRow(list) {
   const on = a => a.mcp === 'ok' && a.guidance === 'ok', inst = list.filter(a => a.installed);
@@ -707,17 +732,85 @@ function agentsRow(list) {
     <div class="hint">Registers <code>cove mcp</code> in each agent's user settings with a short note to ask the graphs before grepping. Files are backed up; restart the agent afterwards.</div>`;
 }
 const agentsAct = action => act(() => post('/api/agents/' + action), action === 'setup' ? 'Agents connected. Restart them to load the tools' : 'Agents disconnected').then(drawGraphs);
+// A graph build in progress: { sites, index, done, failed, current, started, external, running, log, streaming }.
+// Started here it is streamed; started elsewhere (another page, the CLI, an agent) it is polled.
+const fmtSecs = s => s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
+function drawBuild() {
+  drawNav();
+  const box = $('#gbuild');
+  document.querySelectorAll('.gbtn').forEach(b => b.disabled = !!gb?.running);
+  document.querySelectorAll('.gtable tr[data-site]').forEach(tr => {
+    const n = tr.dataset.site, live = gb?.running && !gb.external && gb.sites?.includes(n);
+    const st = !live || gb.finished.has(n) ? '' : n === gb.current ? 'building' : 'queued';
+    tr.classList.toggle('inbuild', !!st);
+    tr.querySelector('.bst').innerHTML = st === 'building' ? '<span class="state starting spin">Building…</span>' : st === 'queued' ? '<span class="state plain">Queued</span>' : '';
+  });
+  if (!box) return;
+  if (!gb) { box.innerHTML = ''; return; }
+  const total = gb.total || gb.sites?.length || 0, secs = Math.round((Date.now() - gb.started) / 1000);
+  const pct = total ? Math.min(100, gb.done / total * 100) : 0;
+  const head = gb.running
+    ? (gb.external ? 'A graph build is running in another Cove window or the command line'
+      : total && gb.done >= total ? 'Updating the Obsidian vault…'
+      : `Building ${gb.current ? `<b>${esc(gb.current)}</b>` : '…'} · ${Math.min(gb.index + 1, total)} of ${total}`)
+    : gb.failed ? `${gb.failed} of ${total} graph${total === 1 ? '' : 's'} failed` : `${total} graph${total === 1 ? '' : 's'} rebuilt`;
+  box.innerHTML = `<section class="panel gbuild ${gb.running ? '' : gb.failed ? 'bad' : 'ok'}" aria-live="polite">
+    <div class="gbuild-h"><span class="grow">${head}</span><span class="hint">${fmtSecs(secs)}</span>
+      ${gb.log != null ? `<button class="btn sm plain" onclick="gb.showLog=!gb.showLog;drawBuild()">${gb.showLog ? 'Hide log' : 'Show log'}</button>` : ''}
+      ${gb.running ? '' : `<button class="btn sm plain" aria-label="Dismiss" onclick="gb=null;drawBuild()">Close</button>`}</div>
+    <div class="pbar ${gb.external || !total ? 'indet' : ''}" role="progressbar" aria-label="Graph build" ${total && !gb.external ? `aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${gb.done}"` : ''}>
+      <i style="width:${gb.running ? pct : 100}%"></i>${gb.running && total && !gb.external ? `<b style="left:${pct}%;width:${100 / total}%"></b>` : ''}</div>
+    ${gb.showLog ? `<pre class="console" id="console" style="display:block;margin:12px 0 0">${esc(gb.log || '')}</pre>` : ''}
+  </section>`;
+  const c = $('#console'); if (c) c.scrollTop = c.scrollHeight;
+}
+function startTick() { clearInterval(gbTick); gbTick = setInterval(() => { if (gb?.running) drawBuild(); else clearInterval(gbTick); }, 1000); }
+// A build this page didn't start: follow it by polling until it ends.
+async function syncBuild() {
+  const st = await api('/api/graphs/build').catch(() => null);
+  if (!st?.running || gb?.streaming) return;
+  gb = { sites: st.sites || null, index: st.index || 0, done: st.index || 0, failed: 0, current: st.sites?.[st.index] || '', finished: new Set(st.sites?.slice(0, st.index)), started: Date.parse(st.started) || Date.now(), external: !!st.external, running: true };
+  drawBuild(); startTick();
+  clearInterval(gbPoll);
+  gbPoll = setInterval(async () => {
+    const s = await api('/api/graphs/build').catch(() => null);
+    if (!gb || gb.streaming) return clearInterval(gbPoll);
+    if (s?.running) { Object.assign(gb, { sites: s.sites || gb.sites, index: s.index || 0, done: s.index || 0, current: s.sites?.[s.index] || '', finished: new Set(s.sites?.slice(0, s.index)) }); drawBuild(); return; }
+    clearInterval(gbPoll); gb = null; drawBuild(); loadGraphs();
+    if (route === 'graphs') drawGraphs();
+  }, 1500);
+}
 async function rebuildGraphs(body) {
-  const box = $('#console'); if (box) { box.style.display = 'block'; box.textContent = ''; }
+  if (gb?.running) { toast('A graph build is already running'); return; }
+  const sites = body.all ? (graphData?.sites || []).map(g => g.site) : body.names;
+  gb = { sites, index: 0, done: 0, failed: 0, current: body.all ? '' : sites[0] || '', finished: new Set(), started: Date.now(), running: true, streaming: true, log: '', showLog: false };
+  drawBuild(); startTick();
+  $('#gbuild')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   try {
     const r = await fetch('/api/graphs/build', { method: 'POST', headers: { 'X-Cove': '1' }, body: JSON.stringify(body) });
+    if (r.status === 409) { gb = null; drawBuild(); toast('A graph build is already running'); return syncBuild(); }
     if (!r.ok) throw new Error((await r.text()).trim() || r.statusText);
-    const rd = r.body.getReader(), dec = new TextDecoder(); let out = '';
-    for (;;) { const { value, done } = await rd.read(); if (done) break; const t = dec.decode(value); out += t; if (box) { box.textContent += t; box.scrollTop = box.scrollHeight; } }
-    const failed = out.includes('✗');
-    toast(failed ? 'Some graphs failed. The log is below' : 'Graphs rebuilt', failed);
-  } catch (e) { toast(e.message, true); }
-  if (route === 'graphs') await drawGraphs();
+    const rd = r.body.getReader(), dec = new TextDecoder(); let rest = '';
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break;
+      const t = dec.decode(value, { stream: true }); gb.log += t; rest += t;
+      const lines = rest.split('\n'); rest = lines.pop();
+      for (const l of lines) {
+        const m = l.match(/^→ \[(\d+)\/(\d+)\] (\S+)/);
+        const f = l.match(/^\s+([✓✗–]) ([^:]+):/);
+        if (m) { gb.index = +m[1] - 1; gb.current = m[3]; if (!gb.sites.includes(m[3])) gb.sites.push(m[3]); gb.total = +m[2]; }
+        else if (f) { gb.done++; gb.finished.add(f[2]); if (f[1] === '✗') gb.failed++; }
+        else if (/^✗ /.test(l) && !gb.failed) gb.failed = 1;
+      }
+      drawBuild();
+    }
+  } catch (e) { toast(e.message, true); if (gb) { gb.failed = gb.failed || 1; gb.log = (gb.log || '') + '\n' + e.message; } }
+  if (gb) { gb.running = false; gb.streaming = false; gb.done = gb.total || gb.sites.length; if (gb.failed) gb.showLog = true; }
+  toast(gb?.failed ? 'Some graphs failed. The log is above the table' : 'Graphs rebuilt', !!gb?.failed);
+  loadGraphs();
+  if (route === 'graphs') await drawGraphs(); else drawBuild();
+  const mine = gb;
+  if (gb && !gb.failed) setTimeout(() => { if (gb === mine) { gb = null; drawBuild(); } }, 8000);
 }
 const openObs = site => act(() => post('/api/graphs/obsidian', { site }), 'Opening Obsidian…');
 

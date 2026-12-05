@@ -558,8 +558,15 @@ func buildGraphs(sites []Site, w io.Writer) error {
 		return err
 	}
 	defer unlock()
+	names := make([]string, len(sites))
+	for i, s := range sites {
+		names[i] = s.Name
+	}
+	buildProgress.begin(names)
+	defer buildProgress.end()
 	failed := 0
 	for i, s := range sites {
+		buildProgress.at(i)
 		fmt.Fprintf(w, "→ [%d/%d] %s (%s)\n", i+1, len(sites), s.Name, s.Framework)
 		start := time.Now()
 		m, err := buildGraph(s, io.Discard)

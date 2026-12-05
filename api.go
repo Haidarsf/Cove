@@ -187,6 +187,7 @@ func serveAPI(ln net.Listener) {
 	mux.HandleFunc("POST /api/update", apiUpdate)
 	mux.HandleFunc("GET /api/graphs", apiGraphs)
 	mux.HandleFunc("POST /api/graphs/build", apiGraphBuild)
+	mux.HandleFunc("GET /api/graphs/build", apiGraphBuildStatus)
 	mux.HandleFunc("POST /api/graphs/obsidian", apiGraphObsidian)
 	mux.HandleFunc("GET /api/agents", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, map[string]any{"agents": agentStatuses(), "exe": coveExe()}, nil)
