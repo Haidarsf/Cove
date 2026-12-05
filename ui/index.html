@@ -6,21 +6,25 @@
 <title>Cove</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230B3B3C'/><path d='M44.02 19.98A17 17 0 1 0 44.02 44.02' fill='none' stroke='%2314B8A6' stroke-width='10' stroke-linecap='round'/><path d='M26 32q4.5-6 9 0t9 0 9 0' fill='none' stroke='%23E9FBF8' stroke-width='7' stroke-linecap='round'/></svg>">
 <style>
+/* "Harbor at night": one teal accent; amber means stale, coral means error or destructive. */
 :root {
-  --bg: #eef3f2; --bg-2: #e3ecea; --surface: #ffffff; --surface-2: #f5f9f8; --ink: #0f2b2a; --ink-2: #3f5a58; --ink-3: #7c9391;
-  --line: #dbe6e4; --sea: #0d9488; --sea-2: #14b8a6; --sea-soft: #d5f2ee; --deep: #0b3b3c;
-  --sand: #f6e7c8; --coral: #e85d4a; --amber: #d99a1b; --ok: #10a37f;
-  --shadow: 0 1px 2px rgba(15,43,42,.05), 0 12px 32px -18px rgba(15,60,58,.28);
-  --r: 18px; --mono: "Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --bg: #f3f7f6; --bg-2: #e7efed; --side: #eaf1ef; --surface: #ffffff; --surface-2: #f1f6f5; --sel: #d9efea;
+  --ink: #0f2b2a; --ink-2: #3f5a58; --ink-3: #5c7572;
+  --line: #dde7e5; --line-2: #c6d6d3; --sea: #0f766e; --sea-2: #0d9488; --sea-text: #0f766e; --on-sea: #ffffff; --sea-soft: rgba(13,148,136,.12); --deep: #0b3b3c;
+  --sand: #f6e7c8; --coral: #c8412d; --amber: #a86b0c; --amber-fill: #f0b44c; --ok: #0b7f62;
+  --shadow: 0 1px 2px rgba(15,43,42,.06);
+  --r: 14px; --mono: "Cascadia Code", "Cascadia Mono", "JetBrains Mono", Consolas, ui-monospace, monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #0a1615; --bg-2: #0f1e1d; --surface: #11211f; --surface-2: #162a28; --ink: #e2efed; --ink-2: #a9c1be; --ink-3: #6d8885;
-    --line: #1f3533; --sea-soft: rgba(20,184,166,.14); --sand: #3a3220; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 14px 34px -18px rgba(0,0,0,.6); color-scheme: dark; }
+  :root { --bg: #0b1413; --bg-2: #0e1a19; --side: #0e1a19; --surface: #12201f; --surface-2: #172927; --sel: #1b3330;
+    --ink: #e4f0ee; --ink-2: #a3bab7; --ink-3: #8aa19e;
+    --line: #1c2f2d; --line-2: #2a4441; --sea: #2dd4bf; --sea-2: #5eead4; --sea-text: #5eead4; --on-sea: #042f2b; --sea-soft: rgba(45,212,191,.12);
+    --sand: #3a3220; --coral: #f59a89; --amber: #f0b44c; --ok: #34d399; --shadow: none; color-scheme: dark; }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--bg); color: var(--ink); font: 14.5px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh; }
 button, input, select, textarea { font: inherit; color: inherit; }
 /* Slim scrollbars that sit on the page instead of a grey system gutter. */
 ::-webkit-scrollbar { width: 12px; height: 12px; }
@@ -29,129 +33,158 @@ button, input, select, textarea { font: inherit; color: inherit; }
 ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--ink-3) 70%, transparent); }
 ::-webkit-scrollbar-button { display: none; }
 .term ::-webkit-scrollbar-thumb, .console::-webkit-scrollbar-thumb { background-color: rgba(143,179,174,.3); }
-a { color: var(--sea); text-decoration: none; }
+a { color: var(--sea-text); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
 code, .mono { font-family: var(--mono); font-size: 12.5px; }
-code { background: var(--sea-soft); color: var(--deep); padding: 1px 7px; border-radius: 6px; }
-@media (prefers-color-scheme: dark) { code { color: #9ff0e3; } }
+code { background: var(--sea-soft); color: var(--sea-text); padding: 1px 6px; border-radius: 5px; }
+:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
 
-/* top bar */
-.bar { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
-.bar-in { max-width: 1180px; margin: 0 auto; padding: 0 28px; height: 64px; display: flex; align-items: center; gap: 28px; }
-.brand { display: flex; align-items: center; gap: 10px; font: 650 18px/1 "Segoe UI Variable Display", "Segoe UI", system-ui; letter-spacing: -.02em; color: var(--ink); }
+/* app shell: grouped sidebar + content */
+.app { display: flex; min-height: 100vh; }
+.side { width: 248px; flex: none; position: sticky; top: 0; height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 20px 14px 24px; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; font: 700 18px/1 "Segoe UI Variable Display", "Segoe UI", system-ui; letter-spacing: -.02em; color: var(--ink); }
 .brand svg { width: 30px; height: 30px; }
-.tabs { display: flex; gap: 2px; background: var(--bg-2); padding: 4px; border-radius: 999px; }
-.tabs a { padding: 6px 15px; border-radius: 999px; color: var(--ink-2); font-weight: 550; font-size: 13.5px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.tabs a:hover { color: var(--ink); }
-.tabs a.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(15,43,42,.12); }
-.tabs .badge { background: var(--coral); color: #fff; font-size: 10.5px; padding: 0 6px; border-radius: 999px; font-weight: 700; }
-.bar .health { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
-.pulse { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-3); }
-.pulse.ok { background: var(--ok); box-shadow: 0 0 0 0 rgba(16,163,127,.5); animation: ring 2s infinite; }
-.pulse.part { background: var(--amber); }
-@keyframes ring { 70% { box-shadow: 0 0 0 7px rgba(16,163,127,0); } 100% { box-shadow: 0 0 0 0 rgba(16,163,127,0); } }
+.cmdk-btn { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; margin-bottom: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-3); font-size: 13px; cursor: pointer; }
+.cmdk-btn span { flex: 1; text-align: left; }
+.cmdk-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+kbd { font: 11px var(--mono); padding: 2px 6px; border-radius: 5px; background: var(--surface-2); color: var(--ink-2); }
+.tabs { display: flex; flex-direction: column; gap: 2px; }
+.tabs .grp { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 16px 12px 6px; }
+.tabs a { display: flex; align-items: center; gap: 11px; height: 40px; padding: 0 12px; border-radius: 10px; color: var(--ink-2); font-weight: 500; white-space: nowrap; text-decoration: none; }
+.tabs a:hover { background: var(--surface-2); color: var(--ink); }
+.tabs a.on { background: var(--sel); color: var(--ink); font-weight: 600; }
+.tabs a.on svg { color: var(--sea-text); }
+.tabs a svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabs a .lb { flex: 1; }
+.tabs .cnt { font-size: 12px; color: var(--ink-3); font-weight: 500; }
+.tabs .cnt.mono { font-size: 11.5px; }
+.tabs .badge { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--sea); color: var(--on-sea); }
+.tabs .badge.warn { background: rgba(240,180,76,.16); color: var(--amber); font-weight: 600; }
+.health { margin-top: 22px; padding: 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.health .h1 { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.health .h2 { font-size: 12px; color: var(--ink-3); }
+.health .acts { display: flex; gap: 6px; }
+.health .acts .btn { flex: 1; justify-content: center; height: 32px; font-size: 12.5px; }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; }
+.pulse.ok { background: var(--ok); box-shadow: 0 0 0 4px rgba(52,211,153,.15); }
+.pulse.part { background: var(--amber-fill); box-shadow: 0 0 0 4px rgba(240,180,76,.15); }
 
-.wrap { max-width: 1180px; margin: 0 auto; padding: 30px 28px 70px; }
-.title { display: flex; align-items: flex-end; gap: 14px; margin: 4px 0 22px; flex-wrap: wrap; }
-.title h1 { margin: 0; font: 650 30px/1.1 "Segoe UI Variable Display", "Segoe UI", system-ui; letter-spacing: -.03em; }
-.title p { margin: 6px 0 0; color: var(--ink-2); }
+.wrap { flex: 1; min-width: 0; box-sizing: border-box; padding: 32px 40px 64px; }
+.wrap > * { max-width: 1100px; margin-left: auto; margin-right: auto; }
+.title { display: flex; align-items: flex-end; gap: 10px; margin-top: 0; margin-bottom: 22px; flex-wrap: wrap; }
+.title h1 { margin: 0; font: 700 32px/1.15 "Segoe UI Variable Display", "Segoe UI", system-ui; letter-spacing: -.025em; }
+.title p { margin: 4px 0 0; color: var(--ink-2); }
 .title .sp { flex: 1; }
+.title .eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 
-.btn { border: 0; background: var(--surface); color: var(--ink); padding: 8px 16px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 13.5px; box-shadow: inset 0 0 0 1px var(--line); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: .15s; }
-.btn:hover { box-shadow: inset 0 0 0 1px var(--sea-2); color: var(--sea); }
-.btn.fill { background: var(--deep); color: #fff; box-shadow: none; }
-.btn.fill:hover { background: var(--sea); color: #fff; }
-.btn.sea { background: var(--sea); color: #fff; box-shadow: none; }
-.btn.sea:hover { background: var(--sea-2); color: #fff; }
-.btn.sm { padding: 5px 12px; font-size: 12.5px; }
-.btn.plain { background: transparent; box-shadow: none; color: var(--ink-2); }
+.btn { height: 36px; box-sizing: border-box; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); padding: 0 14px; border-radius: 9px; cursor: pointer; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; transition: background .15s, border-color .15s, color .15s; text-decoration: none; }
+.btn:hover { border-color: var(--sea); text-decoration: none; }
+.btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.btn.fill, .btn.sea { background: var(--sea); border-color: var(--sea); color: var(--on-sea); }
+.btn.fill:hover, .btn.sea:hover { background: var(--sea-2); border-color: var(--sea-2); }
+.btn.amber { background: var(--amber-fill); border-color: var(--amber-fill); color: #2b1d04; }
+.btn.sm { height: 30px; padding: 0 11px; font-size: 12.5px; border-radius: 8px; }
+.btn.plain { background: transparent; border-color: transparent; color: var(--ink-2); }
 .btn.plain:hover { background: var(--surface-2); color: var(--ink); }
-.btn.warn:hover { color: var(--coral); box-shadow: inset 0 0 0 1px var(--coral); }
-input[type=text], select { background: var(--surface); border: 0; box-shadow: inset 0 0 0 1px var(--line); border-radius: 999px; padding: 8px 16px; outline: none; }
-input[type=text]:focus, select:focus { box-shadow: inset 0 0 0 2px var(--sea-2); }
-select { padding: 6px 34px 6px 12px; border-radius: 10px; cursor: pointer; appearance: none; -webkit-appearance: none;
-  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237c9391' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 14px; }
+.btn.warn { color: var(--coral); }
+.btn.warn:hover { border-color: var(--coral); }
+input[type=text], select, input[type=search] { height: 36px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--line-2); border-radius: 9px; padding: 0 12px; outline: none; font-size: 13px; }
+input[type=text]:focus, select:focus { border-color: var(--sea); box-shadow: 0 0 0 3px var(--sea-soft); }
+select { padding: 0 32px 0 10px; cursor: pointer; appearance: none; -webkit-appearance: none;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238aa19e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 13px; }
 
-.panel { background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); }
-.label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 34px 0 12px; }
+.panel { background: var(--surface); border-radius: var(--r); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 30px 0 10px; }
+.panel-h { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.panel-h h2 { margin: 0; font-size: 15px; font-weight: 600; flex: 1; }
+.panel-h .hint { font-size: 12.5px; }
 
-/* hero */
-.hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
-.hero-main { background: linear-gradient(135deg, #0b3b3c 0%, #0d6e78 55%, #14b8a6 130%); color: #e9fbf8; border-radius: 24px; padding: 28px 30px; position: relative; overflow: hidden; box-shadow: var(--shadow); }
-.hero-main::after { content: ""; position: absolute; inset: auto -10% -40% -10%; height: 70%; background: radial-gradient(60% 60% at 50% 100%, rgba(255,255,255,.14), transparent 70%); }
-.hero-main svg.waves { position: absolute; right: -10px; bottom: -6px; width: 320px; opacity: .18; }
-.hero-main h2 { margin: 0; font: 650 40px/1 "Segoe UI Variable Display", "Segoe UI", system-ui; letter-spacing: -.03em; }
-.hero-main p { margin: 10px 0 22px; color: #bfeee6; max-width: 420px; }
-.hero-main .acts { display: flex; gap: 8px; position: relative; z-index: 1; flex-wrap: wrap; }
-.hero-main .btn { background: rgba(255,255,255,.14); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
-.hero-main .btn:hover { background: rgba(255,255,255,.24); }
-.hero-main .btn.light { background: #fff; color: var(--deep); }
-.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.fact { padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; }
-.fact b { font: 650 28px/1.1 "Segoe UI Variable Display", "Segoe UI", system-ui; letter-spacing: -.02em; }
-.fact span { color: var(--ink-2); font-size: 13px; }
-.fact .ic { width: 34px; height: 34px; border-radius: 11px; background: var(--sea-soft); color: var(--sea); display: grid; place-items: center; margin-bottom: 12px; }
-.fact .ic svg { width: 18px; height: 18px; }
+/* overview */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+.stat { padding: 16px 18px; display: flex; flex-direction: column; gap: 2px; color: var(--ink); text-decoration: none; }
+a.stat:hover { border-color: var(--line-2); text-decoration: none; }
+.stat .k { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.stat b { font: 700 26px/1.2 "Segoe UI Variable Display", "Segoe UI", system-ui; letter-spacing: -.02em; }
+.stat b small { font-size: 13px; font-weight: 500; color: var(--ink-3); letter-spacing: 0; }
+.stat span { font-size: 12.5px; color: var(--ink-2); }
+.stat span.warn { color: var(--amber); }
+.cols { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.cols > .main { flex: 999 1 560px; min-width: 0; }
+.cols > .aside { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.envbox { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); color: var(--ink-2); font: 12.5px/1.75 var(--mono); white-space: pre; overflow-x: auto; }
+.envbox i { font-style: normal; color: var(--sea-text); }
+.toolchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.toolchips span { font: 12px var(--mono); padding: 3px 9px; border-radius: 7px; background: var(--surface-2); color: var(--ink-2); }
+.card-b { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.card-b .hint { font-size: 12.5px; color: var(--ink-3); }
 
 /* services as rows */
-.svc-list .svc { display: grid; grid-template-columns: 44px minmax(140px, 220px) 1fr 230px 48px; align-items: center; gap: 14px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.svc-list .svc { display: grid; grid-template-columns: minmax(150px, 1.3fr) 100px minmax(120px, 1fr) auto 44px; align-items: center; gap: 14px; padding: 11px 18px; border-bottom: 1px solid var(--line); }
 .svc-list .svc:last-child { border-bottom: 0; }
-.svc .glyph { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); font: 700 13px var(--mono); color: var(--ink-2); }
-.svc.running .glyph { background: var(--sea-soft); color: var(--sea); }
-.svc .glyph svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.svc .nm { font-weight: 650; }
-.svc .ver { color: var(--ink-3); font-size: 12.5px; }
-.svc .desc { color: var(--ink-2); font-size: 13px; }
-.svc .err { color: var(--coral); font-size: 12.5px; grid-column: 2 / -1; margin-top: -6px; }
-.state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); color: var(--ink-3); text-transform: capitalize; }
-.state.running { background: rgba(16,163,127,.12); color: var(--ok); }
-.state.error { background: rgba(232,93,74,.12); color: var(--coral); }
-.state.starting { background: rgba(217,154,27,.14); color: var(--amber); }
-.switch { width: 44px; height: 26px; border-radius: 999px; border: 0; background: var(--line); position: relative; cursor: pointer; transition: .2s; }
-.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: .2s; }
+.svc .nm { font-weight: 600; }
+.svc .ver { color: var(--ink-2); font: 12.5px var(--mono); white-space: nowrap; }
+.svc .desc { color: var(--ink-3); font-size: 12px; }
+.svc .addr { color: var(--ink-2); font: 12.5px var(--mono); }
+.svc .acts { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+.svc .err { color: var(--coral); font-size: 12.5px; grid-column: 1 / -1; margin-top: -4px; }
+.state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--ink-3); text-transform: capitalize; white-space: nowrap; }
+.state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.state.running { background: rgba(52,211,153,.12); color: var(--ok); }
+.state.error { background: rgba(242,122,102,.14); color: var(--coral); }
+.state.starting { background: rgba(240,180,76,.14); color: var(--amber); }
+.state.plain::before { display: none; }
+.switch { width: 40px; height: 24px; flex: none; border-radius: 999px; border: 0; background: var(--line-2); position: relative; cursor: pointer; transition: .2s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink-2); transition: .2s; }
 .switch.on { background: var(--sea); }
-.switch.on::after { left: 21px; }
+.switch.on::after { left: 19px; background: var(--on-sea); }
 
-/* site tiles */
+/* sites as rows */
 .tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
-.tile { padding: 18px; display: flex; flex-direction: column; gap: 12px; transition: transform .15s; }
-.tile:hover { transform: translateY(-2px); }
-.tile .top { display: flex; gap: 12px; align-items: center; }
-.avatar { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; font: 700 17px "Segoe UI Variable Display", system-ui; color: #fff; flex: none; text-transform: uppercase; }
-.tile .host { font-weight: 650; font-size: 15px; color: var(--ink); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tile .host:hover { color: var(--sea); }
-.tile .path { color: var(--ink-3); font: 11.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tile .meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.chip { font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); }
-.chip.lv { background: #fde8e4; color: #c2412d; }
-.chip.wp { background: #e3ecfb; color: #2b5cb8; }
-.chip.tls { background: rgba(16,163,127,.12); color: var(--ok); }
-.chip.gr { background: var(--sea-soft); color: var(--sea); }
-.chip.stale { background: rgba(217,154,27,.14); color: var(--amber); }
-a.chip:hover { filter: brightness(.96); }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+.pills button { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); font-size: 12.5px; font-weight: 500; cursor: pointer; }
+.pills button:hover { color: var(--ink); border-color: var(--line-2); }
+.pills button.on { background: var(--sel); border-color: var(--line-2); color: var(--ink); font-weight: 600; }
+.pills button.amber { color: var(--amber); }
+.pills .sp { flex: 1; }
+.srow { display: grid; grid-template-columns: minmax(200px, 2fr) 92px 112px 44px 118px minmax(80px, auto) 32px; gap: 14px; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--line); }
+.srow .more .menu { z-index: 6; }
+.more summary svg { fill: currentColor; stroke: none; }
+@media (max-width: 1180px) { .srow { grid-template-columns: minmax(180px, 1fr) 104px 44px minmax(80px, auto) 32px; } .srow .c-type, .srow .c-graph { display: none; } }
+@media (max-width: 640px) { .srow { grid-template-columns: minmax(150px, 1fr) 44px 32px; } .srow .c-php, .srow .extra { display: none; } }
+.srow:last-child { border-bottom: 0; }
+.srow.hd { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding-top: 10px; padding-bottom: 10px; }
+.srow .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.avatar { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font: 700 14px "Segoe UI Variable Display", system-ui; background: var(--surface-2); color: var(--sea-text); flex: none; text-transform: uppercase; }
+.srow .host { font-weight: 600; color: var(--ink); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srow .path { color: var(--ink-3); font: 11.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srow .who > div { min-width: 0; }
+.srow .extra { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.srow select.php { height: 30px; font-size: 12.5px; color: var(--ink-2); background-color: var(--bg); border-color: var(--line); width: 100%; }
+.srow select.php.pinned { color: var(--sea-text); border-color: var(--sea); }
+.chip { justify-self: start; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 7px; background: var(--surface-2); color: var(--ink-2); white-space: nowrap; text-decoration: none; }
+.chip.lv { background: rgba(242,122,102,.14); color: var(--coral); }
+.chip.wp { background: rgba(80,130,230,.14); color: #3567c9; }
+.chip.tls { background: rgba(52,211,153,.12); color: var(--ok); }
+.chip.gr { background: var(--sea-soft); color: var(--sea-text); }
+.chip.stale { background: rgba(240,180,76,.14); color: var(--amber); }
+.chip.none { background: transparent; color: var(--ink-3); font-weight: 500; padding-left: 0; }
+a.chip:hover { filter: brightness(1.08); text-decoration: none; }
+@media (prefers-color-scheme: dark) { .chip.wp { color: #9dbbf5; } }
+.parked { display: flex; flex-wrap: wrap; gap: 10px; }
+.parked > div { flex: 1 1 280px; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; }
+.parked .mono { flex: 1; min-width: 0; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* graphs */
-.gfacts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 18px; }
+.gfacts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
 .gtable { overflow-x: auto; }
-.gtable td, .gtable th { padding: 11px 14px; white-space: nowrap; }
-.gtable td:first-child, .gtable th:first-child { padding-left: 20px; }
-.gtable .num { text-align: right; font-variant-numeric: tabular-nums; }
-.gtable .site { font-weight: 650; }
-.gtable .why { display: block; color: var(--ink-3); font-size: 11.5px; font-weight: 500; text-transform: none; }
-.hubs { display: flex; gap: 4px; flex-wrap: wrap; white-space: normal; max-width: 300px; }
+.gtable td, .gtable th { padding: 10px 12px; white-space: nowrap; }
+.gtable td:first-child, .gtable th:first-child { padding-left: 18px; }
+.gtable .num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); }
+.gtable .site { font-weight: 600; }
+.gtable .why { display: block; color: var(--ink-3); font-size: 12px; font-weight: 500; text-transform: none; margin-top: 2px; }
+.hubs { display: flex; gap: 4px; flex-wrap: wrap; white-space: normal; max-width: 220px; }
 .hub { font: 11.5px var(--mono); background: var(--surface-2); padding: 1px 7px; border-radius: 6px; color: var(--ink-2); }
 .gtable .acts { display: flex; gap: 4px; justify-content: flex-end; }
-@media (prefers-color-scheme: dark) { .chip.lv { background: rgba(232,93,74,.15); color: #ff9c8c; } .chip.wp { background: rgba(80,130,230,.15); color: #9dbbf5; } }
-.tile .foot { display: flex; gap: 6px; align-items: center; border-top: 1px dashed var(--line); padding-top: 12px; }
-.tile .foot select { flex: 1; min-width: 0; }
-.tile .avatar { background: var(--sea-soft); color: var(--sea); }
-.tile .open { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--ink-3); flex: none; }
-.tile .open:hover { background: var(--surface-2); color: var(--sea); }
-.tile .open svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.tile select.php { margin-left: auto; padding: 3px 28px 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--ink-2); background-position: right 9px center; background-size: 12px; }
-.tile select.php.pinned { color: var(--sea); box-shadow: inset 0 0 0 1px var(--sea-2); }
-.tile .foot .sp { flex: 1; }
-.tile .tog { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
 .switch.sm { width: 34px; height: 20px; }
 .switch.sm::after { width: 14px; height: 14px; }
 .switch.sm.on::after { left: 17px; }
@@ -190,7 +223,7 @@ td { padding: 13px 20px; border-bottom: 1px solid var(--line); }
 tr:last-child td { border-bottom: 0; }
 
 /* mail */
-.mail { display: grid; grid-template-columns: 330px 1fr; gap: 18px; height: calc(100vh - 210px); min-height: 420px; }
+.mail { display: grid; grid-template-columns: 330px 1fr; gap: 18px; height: calc(100vh - 170px); min-height: 420px; }
 .inbox { overflow: auto; padding: 8px; }
 .msg { padding: 12px 14px; border-radius: 12px; cursor: pointer; margin-bottom: 2px; }
 .msg:hover { background: var(--surface-2); }
@@ -209,7 +242,7 @@ tr:last-child td { border-bottom: 0; }
 .reader pre { flex: 1; margin: 0; padding: 20px 22px; overflow: auto; white-space: pre-wrap; font: 12.5px/1.6 var(--mono); }
 
 /* logs */
-.logs { display: grid; grid-template-columns: 210px 1fr; gap: 18px; height: calc(100vh - 210px); min-height: 420px; }
+.logs { display: grid; grid-template-columns: 210px 1fr; gap: 18px; height: calc(100vh - 170px); min-height: 420px; }
 .log-names { padding: 8px; overflow: auto; }
 .log-names a { display: block; padding: 8px 12px; border-radius: 10px; color: var(--ink-2); font: 12.5px var(--mono); }
 .log-names a:hover { background: var(--surface-2); color: var(--ink); }
@@ -241,7 +274,7 @@ td a.dbname { color: var(--ink); font-weight: 650; }
 td a.dbname:hover { color: var(--sea); }
 .back { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-3); margin-bottom: 6px; }
 .back:hover { color: var(--sea); }
-.dbx { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 18px; height: calc(100vh - 220px); min-height: 460px; }
+.dbx { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 18px; height: calc(100vh - 180px); min-height: 460px; }
 .dbx-side, .dbx-main { display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
 .dbx-side .find { padding: 10px; border-bottom: 1px solid var(--line); }
 .dbx-side .find input { width: 100%; padding: 6px 13px; font-size: 13px; }
@@ -295,14 +328,30 @@ dialog.cellv pre { margin: 0; padding: 16px 18px; max-height: 60vh; overflow: au
 .offline { position: fixed; inset: 0; background: rgba(10,22,21,.55); backdrop-filter: blur(6px); display: none; place-items: center; z-index: 30; }
 .offline .panel { padding: 30px 34px; max-width: 400px; text-align: center; }
 
+/* Ctrl K palette */
+dialog.cmdk { border: 1px solid var(--line-2); padding: 0; width: min(620px, calc(100vw - 32px)); margin-top: 12vh; background: var(--surface); color: var(--ink); border-radius: 14px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.55); }
+dialog.cmdk::backdrop { background: rgba(10,22,21,.5); backdrop-filter: blur(3px); }
+.cmdk input { width: 100%; height: 52px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding: 0 18px; font-size: 15px; box-shadow: none; }
+.cmdk input:focus { box-shadow: none; border-color: var(--line); }
+.cmdk ul { list-style: none; margin: 0; padding: 6px; max-height: 50vh; overflow: auto; }
+.cmdk li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 9px; cursor: pointer; }
+.cmdk li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmdk li small { color: var(--ink-3); font-size: 12px; }
+.cmdk li.on { background: var(--sel); }
+.cmdk .none { padding: 18px; color: var(--ink-3); text-align: center; }
+
 @media (max-width: 900px) {
-  .bar-in { gap: 12px; padding: 0 16px; overflow-x: auto; }
-  .bar .health { display: none; }
+  .app { flex-direction: column; }
+  .side { width: auto; height: auto; position: static; border-right: 0; border-bottom: 1px solid var(--line); padding: 14px; }
+  .tabs { flex-direction: row; flex-wrap: wrap; }
+  .tabs .grp, .health .h2, .cmdk-btn { display: none; }
+  .tabs a { height: 36px; }
+  .health { margin-top: 8px; flex-direction: row; align-items: center; justify-content: space-between; }
   .wrap { padding: 20px 16px 60px; }
-  .hero, .mail, .logs { grid-template-columns: 1fr; height: auto; }
-  .gfacts { grid-template-columns: 1fr 1fr; }
-  .svc-list .svc { grid-template-columns: 40px 1fr auto; }
-  .svc .desc, .svc .acts { display: none; }
+  .mail, .logs { grid-template-columns: 1fr; height: auto; }
+  .stats, .gfacts { grid-template-columns: 1fr 1fr; }
+  .svc-list .svc { grid-template-columns: 1fr auto 44px; }
+  .svc .ver, .svc .addr { display: none; }
   .kv { grid-template-columns: 1fr; }
   .dbx { grid-template-columns: 1fr; height: auto; }
   .dbx-side { max-height: 220px; }
@@ -311,33 +360,50 @@ dialog.cellv pre { margin: 0; padding: 16px 18px; max-height: 60vh; overflow: au
 </style>
 </head>
 <body>
-<header class="bar"><div class="bar-in">
+<div class="app">
+<aside class="side">
   <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0B3B3C"/><path d="M44.02 19.98A17 17 0 1 0 44.02 44.02" fill="none" stroke="#14B8A6" stroke-width="8" stroke-linecap="round"/><path d="M25 28.5q3.25-3.5 6.5 0t6.5 0 6.5 0 6.5 0" fill="none" stroke="#E9FBF8" stroke-width="4.5" stroke-linecap="round"/><path d="M27 37.5q3.25-3.5 6.5 0t6.5 0" fill="none" stroke="#9FF0E3" stroke-width="4.5" stroke-linecap="round"/></svg>Cove</div>
-  <nav class="tabs" id="tabs"></nav>
+  <button type="button" class="cmdk-btn" onclick="palette()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search or run…</span><kbd>Ctrl K</kbd></button>
+  <nav class="tabs" id="tabs" aria-label="Main"></nav>
   <div class="health" id="health"></div>
-</div></header>
+</aside>
 <main class="wrap" id="view"></main>
+</div>
+<dialog class="cmdk" id="cmdk" aria-label="Search or run a command"><input type="search" id="cmdq" placeholder="Go to a page, open a site, run a command…" autocomplete="off" aria-label="Search"><ul id="cmdl" role="listbox"></ul></dialog>
 <div class="toasts" id="toasts"></div>
 <input type="file" id="impf" hidden accept=".sql,.gz,.dump,.backup,.txt" onchange="impPicked(this.files[0])">
 <dialog class="cellv" id="cellv"><header><span id="cellvn"></span><button class="btn sm" onclick="navigator.clipboard.writeText($('#cellvt').textContent).then(()=>toast('Copied'))">Copy</button><button class="btn sm plain" onclick="$('#cellv').close()">Close</button></header><pre id="cellvt"></pre></dialog>
 <div class="offline" id="offline"><div class="panel"><h3 style="margin-top:0">Cove isn't running</h3><p class="hint">Start it from the Start menu or run <code>cove up</code>. This page reconnects by itself.</p></div></div>
 
 <script>
-const TABS = [['home','Home'],['sites','Sites'],['graphs','Graphs'],['php','PHP'],['node','Node.js'],['db','Databases'],['mail','Mail'],['dumps','Dumps'],['logs','Logs'],['settings','Settings']];
-const ICON = {
-  sites: '<path d="M4 5h16v3H4zm0 5h16v9H4zm3 3v3h4v-3z"/>',
-  php: '<path d="M8 4 2 12l6 8h2.6l-6-8 6-8zm8 0h-2.6l6 8-6 8H16l6-8z"/>',
-  mail: '<path d="M3 5h18v14H3zm2 2v.5l7 4.5 7-4.5V7l-7 4.5z"/>',
-  layers: '<path d="M12 3 2 8l10 5 10-5zm-7.6 8.2L2 12.4 12 17.4l10-5-2.4-1.2L12 15z"/>',
+// The sidebar: pages in groups, each with a stroke icon on a 24px grid.
+const NAV = [
+  [null, [['home', 'Overview']]],
+  ['Workspace', [['sites', 'Sites'], ['graphs', 'Graphs']]],
+  ['Runtimes', [['php', 'PHP'], ['node', 'Node.js']]],
+  ['Data', [['db', 'Databases'], ['mail', 'Mail'], ['dumps', 'Dumps']]],
+  ['System', [['logs', 'Logs'], ['settings', 'Settings']]],
+];
+const TABS = NAV.flatMap(g => g[1]);
+const NAVI = {
+  home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/>',
+  sites: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>',
+  graphs: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="M8.3 7.2 15.6 7.6M7 8.4l1.5 7.2M16.4 10l-5.6 6.4"/>',
+  php: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/>',
+  node: '<path d="M12 2.5 20.5 7.3v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M10.2 9.5 7.8 12l2.4 2.5M13.8 9.5l2.4 2.5-2.4 2.5"/>',
+  db: '<ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6 8.5-6"/>',
+  dumps: '<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
+  logs: '<path d="M4 6h16M4 12h10M4 18h13"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
 };
-let status = null, route = 'home', arg = '', logES = null, mailSel = null, dumpsNew = 0;
+let status = null, route = 'home', arg = '', logES = null, mailSel = null, dumpsNew = 0, graphStale = 0, graphBuilt = null;
 const $ = s => document.querySelector(s);
 // setHTML skips a rewrite that would change nothing: rebuilding the nodes under the pointer every
 // refresh swallowed clicks that straddled it.
 const setHTML = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const js = s => esc(String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
-const svg = n => `<svg viewBox="0 0 24 24" fill="currentColor">${ICON[n]}</svg>`;
 
 async function api(path, o = {}) {
   const r = await fetch(path, { ...o, headers: { 'X-Cove': '1', 'Content-Type': 'application/json' },
@@ -359,11 +425,25 @@ document.addEventListener('click', e => {
 });
 
 function drawNav() {
-  setHTML($('#tabs'), TABS.map(([id, l]) => `<a href="#${id}" class="${route === id ? 'on' : ''}">${l}${id === 'mail' && status?.mail_unread ? `<span class="badge">${status.mail_unread}</span>` : ''}${id === 'dumps' && dumpsNew ? `<span class="badge">${dumpsNew}</span>` : ''}</a>`).join(''));
+  const extra = {
+    sites: status ? `<span class="cnt">${status.sites}</span>` : '',
+    graphs: graphStale ? `<span class="badge warn">${graphStale} stale</span>` : '',
+    php: status?.default_php ? `<span class="cnt mono">${esc(status.default_php)}</span>` : '',
+    mail: status?.mail_unread ? `<span class="badge">${status.mail_unread}</span>` : '',
+    dumps: dumpsNew ? `<span class="badge">${dumpsNew}</span>` : '',
+  };
+  setHTML($('#tabs'), NAV.map(([g, items]) => (g ? `<div class="grp">${g}</div>` : '') + items.map(([id, l]) =>
+    `<a href="#${id}" class="${route === id ? 'on' : ''}"${route === id ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${NAVI[id]}</svg><span class="lb">${l}</span>${extra[id] || ''}</a>`).join('')).join(''));
   if (!status) return;
-  const inst = status.services.filter(s => s.installed), up = inst.filter(s => s.state === 'running').length;
-  setHTML($('#health'), `<span class="pulse ${up === inst.length && up ? 'ok' : up ? 'part' : ''}"></span>${up}/${inst.length} running · PHP ${esc(status.default_php || '—')}`);
+  const inst = status.services.filter(s => s.installed), up = inst.filter(s => s.state === 'running').length, all = up === inst.length && up > 0;
+  setHTML($('#health'), `<div class="h1"><span class="pulse ${all ? 'ok' : up ? 'part' : ''}"></span>${up} of ${inst.length} running</div>
+    <div class="h2">${inst.map(s => esc(s.label)).join(' · ')}</div>
+    <div class="acts">${all ? `<button class="btn" onclick="svc('all','restart')">Restart</button><button class="btn" onclick="svc('all','stop')">Stop all</button>`
+      : `<button class="btn sea" onclick="svc('all','start')">Start all</button>${up ? `<button class="btn" onclick="svc('all','stop')">Stop all</button>` : ''}`}</div>`);
 }
+// Graph staleness walks every site's files, so the sidebar badge refreshes once a minute, not every 3s.
+function noteGraphs(d) { graphStale = d.sites.filter(g => g.stale).length; graphBuilt = d.sites.filter(g => g.built).length; drawNav(); if (route === 'home' && status) home(); }
+const loadGraphs = () => api('/api/graphs').then(noteGraphs).catch(() => {});
 async function refresh() {
   try { status = await api('/api/status'); $('#offline').style.display = 'none'; }
   catch { $('#offline').style.display = 'grid'; return; }
@@ -372,83 +452,78 @@ async function refresh() {
 }
 
 // ---------- Home ----------
-// Line icons for services and tools (24px grid, stroked with currentColor).
-const GLYPH = {
-  dns: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3C9.5 5.6 8.2 8.6 8.2 12s1.3 6.4 3.8 9"/>',
-  php: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/>',
-  nginx: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>',
-  mysql: '<ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/>',
-  redis: '<path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/>',
-  postgres: '<ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13"/><path d="M8 11.5h8M8 15.5h8M12 9v9"/>',
-  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6 8.5-6"/>',
-  node: '<path d="M12 2.5 20.5 7.3v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M10.2 9.5 7.8 12l2.4 2.5M13.8 9.5l2.4 2.5-2.4 2.5"/>',
-  composer: '<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9M7.8 5.3l8.5 4.5"/>',
-};
-const glyph = (name, label) => GLYPH[name] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[name]}</svg>` : esc(label || '•');
+// What each service does, and where it answers.
 const DESC = {
   dns: s => `Answers *.${status.tld} with 127.0.0.1`,
-  php: s => `FastCGI pools · ${s.version ? 'PHP ' + s.version : 'idle'}`,
-  nginx: s => `Ports ${s.port}`,
-  mysql: s => `127.0.0.1:${s.port} · root, no password`,
-  redis: s => `127.0.0.1:${s.port} · cache, queues, sessions`,
-  postgres: s => `127.0.0.1:${s.port} · postgres, no password`,
-  mail: s => `Catches mail on 127.0.0.1:${s.port}`,
+  php: s => s.version ? `FastCGI pools · PHP ${s.version}` : 'FastCGI pools · idle',
+  nginx: s => 'Serves every site',
+  mysql: s => 'root, no password',
+  redis: s => 'Cache, queues, sessions',
+  postgres: s => 'postgres, no password',
+  mail: s => 'Catches outgoing mail',
 };
+const addr = s => s.name === 'php' ? 'FastCGI' : s.name === 'nginx' ? `ports ${s.port}` : s.port ? `127.0.0.1:${s.port}` : '';
 const ago = s => !s ? '' : s < 60 ? s + 's' : s < 3600 ? Math.floor(s / 60) + 'm' : Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm';
+const envText = s => [['DB_HOST', '127.0.0.1'], ['DB_PORT', s.ports.mysql], ['DB_USERNAME', 'root'], ['DB_PASSWORD', ''],
+  ['REDIS_CLIENT', 'predis'], ['REDIS_PORT', s.ports.redis], ['MAIL_HOST', '127.0.0.1'], ['MAIL_PORT', s.ports.smtp]];
+const copyEnv = () => navigator.clipboard.writeText(envText(status).map(([k, v]) => `${k}=${v}`).join('\n')).then(() => toast('Copied .env lines'));
 function home() {
   const s = status, inst = s.services.filter(x => x.installed), up = inst.filter(x => x.state === 'running').length;
   const all = up === inst.length && up > 0;
+  const tools = [
+    { name: 'node', label: 'Node.js', version: s.node, desc: `node, npm and npx · ${s.node_versions?.length || 0} installed · <a href="#node">versions</a>` },
+    { name: 'composer', label: 'Composer', version: s.composer && 'latest stable', desc: 'composer and laravel' },
+  ];
   setHTML($('#view'), `
-    <section class="hero">
-      <div class="hero-main">
-        <svg class="waves" viewBox="0 0 320 120"><path d="M0 40c40-30 80 30 120 0s80 30 120 0 80 30 80 0M0 80c40-30 80 30 120 0s80 30 120 0 80 30 80 0" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/></svg>
-        <h2>${all ? 'All calm.' : up ? 'Partly running' : 'Everything is docked'}</h2>
-        <p>${all ? `${up} services are up and ${s.sites} sites are being served on .${esc(s.tld)}.` : `${up} of ${inst.length} services running. Start everything with one click.`}</p>
-        <div class="acts">
-          <button class="btn light" onclick="svc('all','start')">Start all</button>
-          <button class="btn" onclick="svc('all','restart')">Restart</button>
-          <button class="btn" onclick="svc('all','stop')">Stop all</button>
-        </div>
+    <header class="title">
+      <div style="flex:1 1 320px">
+        <div class="eyebrow label" style="margin:0 0 6px"><span class="pulse ${all ? 'ok' : up ? 'part' : ''}"></span>${all ? 'Everything is up' : up ? 'Partly running' : 'Everything is stopped'}</div>
+        <h1>${all ? 'All calm.' : up ? `${up} of ${inst.length} running` : 'Everything is docked'}</h1>
+        <p>${up} services running · ${s.sites} sites served on <code>.${esc(s.tld)}</code> · PHP ${esc(s.default_php || '—')} by default</p>
       </div>
-      <div class="facts">
-        <a class="panel fact" href="#sites"><div class="ic">${svg('sites')}</div><div><b>${s.sites}</b><br><span>sites on .${esc(s.tld)}</span></div></a>
-        <a class="panel fact" href="#php"><div class="ic">${svg('php')}</div><div><b>${esc(s.default_php || '—')}</b><br><span>default PHP · ${s.php.length} installed</span></div></a>
-        <a class="panel fact" href="#mail"><div class="ic">${svg('mail')}</div><div><b>${s.mail_unread}</b><br><span>unread mails</span></div></a>
-        <a class="panel fact" href="#db"><div class="ic">${svg('layers')}</div><div><b>${s.ports.mysql}</b><br><span>MySQL port</span></div></a>
-      </div>
+      ${all ? `<button class="btn" onclick="svc('all','stop')">Stop all</button>
+        <button class="btn fill" onclick="svc('all','restart')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Restart all</button>`
+      : `${up ? `<button class="btn" onclick="svc('all','stop')">Stop all</button>` : ''}<button class="btn fill" onclick="svc('all','start')">Start all</button>`}
+    </header>
+    <section class="stats" aria-label="At a glance">
+      <a class="panel stat" href="#sites"><span class="k">Sites</span><b>${s.sites}</b><span>${s.paths.length} parked folder${s.paths.length === 1 ? '' : 's'}</span></a>
+      <a class="panel stat" href="#graphs"><span class="k">Code graphs</span><b>${graphBuilt ?? '—'}</b>${graphStale ? `<span class="warn">${graphStale} stale · rebuild</span>` : '<span>all current</span>'}</a>
+      <a class="panel stat" href="#php"><span class="k">PHP</span><b>${esc(s.default_php || '—')}</b><span>default · ${s.php.length} installed</span></a>
+      <a class="panel stat" href="#mail"><span class="k">Mail</span><b>${s.mail_unread}</b><span>unread · caught on :${s.ports.smtp}</span></a>
     </section>
-    <div class="label">Services</div>
-    <div class="panel svc-list">${s.services.map(x => `
-      <div class="svc ${x.state}">
-        <div class="glyph" title="${esc(x.label)}">${glyph(x.name, x.label[0])}</div>
-        <div><div class="nm">${esc(x.label)}</div><div class="ver">${x.installed ? esc(x.version === 'built-in' ? 'built in' : x.version || '') : 'not installed'}</div></div>
-        <div class="desc">${x.installed ? esc(DESC[x.name](x)) : ''}</div>
-        <div class="acts" style="display:flex;gap:6px;align-items:center;justify-content:flex-end"><span class="state ${x.state}">${x.state}${x.state === 'running' && x.uptime ? ' · ' + ago(x.uptime) : ''}</span>
-          ${x.installed ? `<button class="btn sm plain" onclick="svc('${x.name}','restart')">Restart</button>` : `<button class="btn sm sea" onclick="install('${x.name}')">Install</button>`}</div>
-        ${x.installed ? `<button class="switch ${x.state === 'running' ? 'on' : ''}" aria-label="Toggle ${esc(x.label)}" onclick="svc('${x.name}','${x.state === 'running' ? 'stop' : 'start'}')"></button>` : '<span></span>'}
-        ${x.error ? `<div class="err">${esc(x.error)}</div>` : ''}
-      </div>`).join('')}</div>
-    <div class="label">Tools</div>
-    <div class="panel svc-list">${[
-      { name: 'node', glyph: 'JS', label: 'Node.js', version: s.node, desc: `node, npm and npx · ${s.node_versions?.length || 0} installed · <a href="#node">manage versions</a>` },
-      { name: 'composer', glyph: 'CMP', label: 'Composer', version: s.composer && 'latest stable', desc: 'composer and laravel on your PATH' },
-    ].map(t => `
-      <div class="svc ${t.version ? 'running' : ''}">
-        <div class="glyph" title="${t.label}">${glyph(t.name, t.glyph)}</div>
-        <div><div class="nm">${t.label}</div><div class="ver">${t.version ? esc(t.version) : 'not installed'}</div></div>
-        <div class="desc">${t.version ? t.desc : ''}</div>
-        <div class="acts" style="display:flex;justify-content:flex-end"><button class="btn sm ${t.version ? 'plain' : 'sea'}" onclick="install('${t.name}')">${t.version ? 'Update' : 'Install'}</button></div>
-        <span></span>
-      </div>`).join('')}</div>
-    <div class="console" id="console"></div>
-    <div class="label">Connect your app</div>
-    <div class="panel kv">
-      <div>Database</div><div><code>DB_HOST=127.0.0.1</code> <code>DB_PORT=${s.ports.mysql}</code> <code>DB_USERNAME=root</code> <code>DB_PASSWORD=</code><div class="hint">The <code>DB_DATABASE</code> in a site's .env is created automatically</div></div>
-      <div>Mail</div><div><code>MAIL_HOST=127.0.0.1</code> <code>MAIL_PORT=${s.ports.smtp}</code></div>
-      <div>PostgreSQL</div><div><code>DB_CONNECTION=pgsql</code> <code>DB_PORT=${s.ports.postgres}</code> <code>DB_USERNAME=postgres</code> <code>DB_PASSWORD=</code></div>
-      <div>Redis</div><div><code>REDIS_CLIENT=predis</code> <code>REDIS_HOST=127.0.0.1</code> <code>REDIS_PORT=${s.ports.redis}</code><div class="hint">PHP for Windows has no phpredis extension, so run <code>composer require predis/predis</code></div></div>
-      <div>New project</div><div><code>cove new my-app</code> → http://my-app.${esc(s.tld)}</div>
-      <div>Parked folders</div><div>${s.paths.map(p => `<a href="#" class="mono" onclick="reveal('${js(p)}');return false">${esc(p)}</a>`).join('<br>')}</div>
+    <div class="cols">
+      <section class="panel main" aria-labelledby="svc-h">
+        <div class="panel-h"><h2 id="svc-h">Services</h2><span class="hint">Uptime since last start</span></div>
+        <div class="svc-list">${s.services.map(x => `
+          <div class="svc ${x.state}">
+            <div><div class="nm">${esc(x.label)}</div><div class="desc">${x.installed ? esc(DESC[x.name]?.(x) || '') : 'Not installed'}</div></div>
+            <span class="ver">${x.installed ? esc(x.version === 'built-in' ? 'built in' : x.version || '') : ''}</span>
+            <span class="addr">${x.installed ? esc(addr(x)) : ''}</span>
+            <div class="acts">${x.installed ? `<span class="state ${x.state}">${x.state}${x.state === 'running' && x.uptime ? ' · ' + ago(x.uptime) : ''}</span>
+              <button class="btn sm plain" onclick="svc('${x.name}','restart')">Restart</button>` : `<button class="btn sm sea" onclick="install('${x.name}')">Install</button>`}</div>
+            ${x.installed ? `<button class="switch ${x.state === 'running' ? 'on' : ''}" aria-label="${x.state === 'running' ? 'Stop' : 'Start'} ${esc(x.label)}" onclick="svc('${x.name}','${x.state === 'running' ? 'stop' : 'start'}')"></button>` : '<span></span>'}
+            ${x.error ? `<div class="err">${esc(x.error)}</div>` : ''}
+          </div>`).join('')}
+        ${tools.map(t => `
+          <div class="svc">
+            <div><div class="nm">${t.label}</div><div class="desc">${t.version ? t.desc : 'Not installed'}</div></div>
+            <span class="ver">${t.version ? esc(t.version) : ''}</span><span class="addr"></span>
+            <div class="acts"><button class="btn sm ${t.version ? 'plain' : 'sea'}" onclick="install('${t.name}')">${t.version ? 'Update' : 'Install'}</button></div><span></span>
+          </div>`).join('')}</div>
+        <div class="console" id="console" style="margin:0 18px 18px"></div>
+      </section>
+      <aside class="aside">
+        <section class="panel card-b" aria-labelledby="env-h">
+          <div style="display:flex;align-items:center"><h2 id="env-h" style="margin:0;font-size:15px;font-weight:600;flex:1">Connect your app</h2><button class="btn sm" onclick="copyEnv()">Copy .env</button></div>
+          <pre class="envbox">${envText(s).map(([k, v]) => `<i>${k}</i>=${esc(v)}`).join('\n')}</pre>
+          <div class="hint">PostgreSQL: <code>DB_CONNECTION=pgsql</code> on port ${s.ports.postgres}, user <code>postgres</code>. PHP for Windows has no phpredis, so add <code>predis/predis</code> with Composer.</div>
+        </section>
+        <section class="panel card-b" aria-labelledby="tools-h">
+          <h2 id="tools-h" style="margin:0;font-size:15px;font-weight:600">Tools on your PATH</h2>
+          <div class="toolchips"><span>php</span><span>composer</span><span>laravel</span><span>node</span><span>npm</span><span>mysql</span><span>redis-cli</span>${s.cloudflared ? '<span>cloudflared</span>' : ''}<span>cove</span></div>
+          <div class="hint">New project: <code>cove new my-app</code> → my-app.${esc(s.tld)}</div>
+        </section>
+      </aside>
     </div>`);
 }
 async function svc(name, action) {
@@ -467,58 +542,83 @@ async function install(what, branch) {
 }
 
 // ---------- Sites ----------
+let siteF = 'all';
 async function sites() {
-  // Graph staleness walks every site's files when its cache is cold, so the tiles are drawn
+  // Graph staleness walks every site's files when its cache is cold, so the rows are drawn
   // first and the graph chips added when it answers.
   const gr = api('/api/graphs').catch(() => null);
   const list = await api('/api/sites'), vers = status.php.map(p => p.branch);
   if (route !== 'sites') return;
   drawSites(list, vers);
   const g = await gr;
-  if (g && route === 'sites' && $('.tiles')) document.querySelectorAll('.tile').forEach(t => {
-    const slot = t.querySelector('.gslot'); if (slot) slot.outerHTML = graphChipHTML(g.sites.find(x => x.site === t.dataset.n));
+  if (!g) return;
+  noteGraphs(g);
+  if (route !== 'sites' || !$('.srows')) return;
+  document.querySelectorAll('.srow[data-n]').forEach(t => {
+    const x = g.sites.find(x => x.site === t.dataset.n), slot = t.querySelector('.gslot');
+    t.dataset.stale = x?.stale ? '1' : '';
+    if (slot) slot.outerHTML = graphChipHTML(x);
   });
+  const st = $('#pf-stale'); if (st) { st.textContent = `Stale graph · ${graphStale}`; st.hidden = !graphStale; }
+  filt();
 }
-const graphChipHTML = g => { if (!g?.built) return '';
-    return `<a class="chip ${g.stale ? 'stale' : 'gr'}" href="#graphs" title="${g.stale ? 'Code graph is stale: ' + esc(g.reason) : 'Code graph: ' + g.meta.nodes + ' nodes, ' + g.meta.edges + ' edges'}">graph · ${kNum(g.meta.nodes)}${g.stale ? ' · stale' : ''}</a>`; };
+const graphChipHTML = g => !g?.built ? '<span class="chip none">No graph</span>'
+  : `<a class="chip ${g.stale ? 'stale' : 'gr'}" href="#graphs" title="${g.stale ? 'Code graph is stale: ' + esc(g.reason) : 'Code graph: ' + g.meta.nodes + ' nodes, ' + g.meta.edges + ' edges'}">${kNum(g.meta.nodes)}${g.stale ? ' · stale' : ' nodes'}</a>`;
 function drawSites(list, vers) {
   const home = status.home.replace(/[\\/]\.cove$/i, ''), short = p => p.startsWith(home) ? '~' + p.slice(home.length) : p;
+  const n = f => list.filter(f).length;
+  const pills = [['all', `All · ${list.length}`], ...['Laravel', 'WordPress', 'Static'].map(fw => [fw, `${fw} · ${n(s => s.framework === fw)}`]).filter(p => !p[1].endsWith(' 0')),
+    ['https', `HTTPS · ${n(s => s.secure)}`]];
+  const inFolder = p => list.filter(s => !s.linked && s.path.toLowerCase().startsWith(p.toLowerCase().replace(/[\\/]$/, '') + '\\')).length;
   $('#view').innerHTML = `
-    <div class="title"><div><h1>Sites</h1><p>Every folder in a parked directory is served at <code>folder.${esc(status.tld)}</code>.</p></div><div class="sp"></div>
-      <input type="text" id="q" placeholder="Search sites" oninput="filt()" style="width:200px">
-      <button class="btn fill" onclick="$('#addsite').classList.toggle('open')">+ Add site</button></div>
-    <div class="tools panel addsite" id="addsite">
-      <input type="text" id="lp" placeholder="C:\\path\\to\\project" style="flex:2;min-width:220px">
-      <input type="text" id="ln" placeholder="name (optional)" style="flex:1;min-width:130px">
+    <div class="title"><div style="flex:1 1 320px"><h1>Sites</h1><p>Every folder in a parked directory is served at <code>folder.${esc(status.tld)}</code></p></div>
+      <input type="text" id="q" placeholder="Search sites" aria-label="Search sites" oninput="filt()" style="width:220px">
+      <button class="btn" onclick="$('#addsite').classList.toggle('open');$('#lp').focus()">Park folder</button>
+      <button class="btn fill" onclick="$('#addsite').classList.toggle('open');$('#lp').focus()">+ Link site</button></div>
+    <div class="tools panel addsite" id="addsite" style="padding:12px">
+      <input type="text" id="lp" placeholder="C:\\path\\to\\project" aria-label="Folder" style="flex:2;min-width:220px">
+      <input type="text" id="ln" placeholder="name (optional)" aria-label="Site name" style="flex:1;min-width:130px">
       <button class="btn" onclick="park()" title="Serve every folder inside as its own site">Park folder</button><button class="btn fill" onclick="link()" title="Serve this one folder">Link site</button>
     </div><div class="console" id="console"></div>
-    ${list.length ? `<div class="tiles">${list.map(s => `
-      <div class="panel tile" data-n="${esc(s.name)}">
-        <div class="top"><div class="avatar">${esc(s.name[0])}</div>
-          <div style="min-width:0;flex:1"><a class="host" href="${esc(s.url)}" target="_blank">${esc(s.host)}</a><div class="path" title="${esc(s.path)}">${esc(short(s.path))}</div></div>
-          <a class="open" href="${esc(s.url)}" target="_blank" title="Open in browser" aria-label="Open ${esc(s.host)}"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a></div>
-        <div class="meta"><span class="chip ${s.framework === 'Laravel' ? 'lv' : s.framework === 'WordPress' ? 'wp' : ''}">${esc(s.framework)}</span>
-          ${s.secure ? '<span class="chip tls">HTTPS</span>' : ''}${s.linked ? '<span class="chip">linked</span>' : ''}<span class="gslot" hidden></span>
-          ${s.share ? `<a class="chip tls" href="${esc(s.share)}" target="_blank" title="Public link. Anyone can open it">shared · ${esc(s.share.replace('https://', '').split('.')[0])}</a>` : ''}
-          <select class="php ${s.isolated ? 'pinned' : ''}" title="${s.isolated ? 'Pinned to PHP ' + esc(s.php) : 'Follows the default PHP'}" onchange="iso('${s.name}',this.value)"><option value="">PHP ${esc(status.default_php)}</option>${vers.map(v => `<option value="${v}" ${s.isolated && s.php === v ? 'selected' : ''}>PHP ${v}</option>`).join('')}</select></div>
-        <div class="foot">
-          <label class="tog" title="${s.secure ? 'Served over HTTPS' : 'Served over HTTP'}">HTTPS <button class="switch sm ${s.secure ? 'on' : ''}" aria-label="HTTPS for ${esc(s.host)}" onclick="sec('${s.name}',${!s.secure})"></button></label>
-          <span class="sp"></span>
-          <button class="btn sm ${s.share ? 'sea' : 'plain'}" onclick="shr('${s.name}',${!s.share})">${s.share ? 'Stop sharing' : 'Share'}</button>
-          <details class="more"><summary class="btn sm plain" aria-label="More actions" title="More actions"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></summary><div class="menu">
-            <button onclick="post('/api/sites/reveal',{name:'${s.name}'})">Open folder</button>
-            ${s.share ? `<button onclick="navigator.clipboard.writeText('${esc(s.share)}');toast('Share link copied')">Copy share link</button>` : ''}
-            ${s.linked ? `<button class="warn" onclick="unl('${s.name}')">Unlink</button>` : ''}
-          </div></details>
-        </div>
-      </div>`).join('')}</div>` : `<div class="panel empty"><b>No sites yet</b>Create a folder in <code>${esc(status.paths[0] || '')}</code> or use <b>+ Add site</b>.</div>`}
-    <div class="label">Parked folders</div>
-    <div class="panel rows">${status.paths.map(p => `<div class="row"><span class="grow mono">${esc(p)}</span>
-      <button class="btn sm plain" onclick="reveal('${js(p)}')">Open</button><button class="btn sm plain warn" onclick="unpark('${js(p)}')">Remove</button></div>`).join('') || '<div class="empty">None</div>'}</div>`;
+    ${list.length ? `<div class="pills" role="group" aria-label="Filter sites">${pills.map(([k, l]) => `<button type="button" data-f="${k}" class="${siteF === k ? 'on' : ''}" onclick="siteF='${k}';filt()">${l}</button>`).join('')}
+      <button type="button" id="pf-stale" data-f="stale" class="amber ${siteF === 'stale' ? 'on' : ''}" onclick="siteF='stale';filt()" ${graphStale ? '' : 'hidden'}>Stale graph · ${graphStale}</button>
+      <span class="sp"></span><span class="hint" id="scount"></span></div>
+    <section class="panel srows" aria-label="Sites">
+      <div class="srow hd"><span>Site</span><span class="c-type">Type</span><span class="c-php">PHP</span><span>HTTPS</span><span class="c-graph">Graph</span><span class="extra">Share</span><span></span></div>
+      ${list.map(s => `
+      <div class="srow" data-n="${esc(s.name)}" data-fw="${esc(s.framework)}" data-https="${s.secure ? '1' : ''}">
+        <div class="who"><div class="avatar" aria-hidden="true">${esc(s.name[0])}</div>
+          <div><a class="host" href="${esc(s.url)}" target="_blank" title="Open ${esc(s.host)} in the browser">${esc(s.host)}</a><div class="path" title="${esc(s.path)}">${esc(short(s.path))}${s.linked ? ' · linked' : ''}</div></div></div>
+        <span class="c-type chip ${s.framework === 'Laravel' ? 'lv' : s.framework === 'WordPress' ? 'wp' : ''}">${esc(s.framework)}</span>
+        <select class="c-php php ${s.isolated ? 'pinned' : ''}" aria-label="PHP for ${esc(s.host)}" title="${s.isolated ? 'Pinned to PHP ' + esc(s.php) : 'Follows the default PHP'}" onchange="iso('${s.name}',this.value)"><option value="">PHP ${esc(status.default_php)}</option>${vers.map(v => `<option value="${v}" ${s.isolated && s.php === v ? 'selected' : ''}>PHP ${v}${s.isolated && s.php === v ? ' · pinned' : ''}</option>`).join('')}</select>
+        <button class="switch ${s.secure ? 'on' : ''}" aria-label="HTTPS for ${esc(s.host)}" title="${s.secure ? 'Served over HTTPS' : 'Served over HTTP'}" onclick="sec('${s.name}',${!s.secure})"></button>
+        <span class="c-graph gslot"><span class="chip none">…</span></span>
+        <div class="extra">${s.share ? `<a class="chip tls" href="${esc(s.share)}" target="_blank" title="Public link. Anyone can open it">${esc(s.share.replace('https://', '').split('.')[0])}</a><button class="btn sm plain" onclick="shr('${s.name}',false)">Stop</button>`
+          : `<button class="btn sm plain" onclick="shr('${s.name}',true)">Share</button>`}</div>
+        <details class="more"><summary class="btn sm plain" aria-label="More actions for ${esc(s.host)}" title="More actions" style="width:32px;padding:0;justify-content:center"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="menu down">
+          <button onclick="post('/api/sites/reveal',{name:'${s.name}'})">Open folder</button>
+          ${s.share ? `<button onclick="navigator.clipboard.writeText('${esc(s.share)}');toast('Share link copied')">Copy share link</button>` : ''}
+          ${s.linked ? `<button class="warn" onclick="unl('${s.name}')">Unlink</button>` : ''}
+        </div></details>
+      </div>`).join('')}
+      <div class="empty" id="snone" hidden>No sites match</div>
+    </section>` : `<div class="panel empty"><b>No sites yet</b>Create a folder in <code>${esc(status.paths[0] || '')}</code> or use <b>+ Link site</b>.</div>`}
+    <h2 class="label">Parked folders</h2>
+    <div class="parked">${status.paths.map(p => `<div class="panel"><span class="mono" title="${esc(p)}">${esc(short(p))}</span><span class="hint" style="font-size:12px">${inFolder(p)} site${inFolder(p) === 1 ? '' : 's'}</span>
+      <button class="btn sm" onclick="reveal('${js(p)}')">Open</button><button class="btn sm plain warn" onclick="unpark('${js(p)}')">Remove</button></div>`).join('') || '<div class="panel empty">None</div>'}</div>`;
+  filt();
 }
 // Close any open ⋯ menu when clicking elsewhere (or on one of its items).
 document.addEventListener('click', e => document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.menu')) d.open = false; }));
-function filt() { const q = $('#q').value.toLowerCase(); document.querySelectorAll('.tile').forEach(t => t.style.display = t.dataset.n.includes(q) ? '' : 'none'); }
+function filt() {
+  const q = ($('#q')?.value || '').toLowerCase(); let shown = 0;
+  const ok = t => siteF === 'all' || (siteF === 'https' ? t.dataset.https : siteF === 'stale' ? t.dataset.stale : t.dataset.fw === siteF);
+  document.querySelectorAll('.srow[data-n]').forEach(t => { const on = t.dataset.n.includes(q) && ok(t); t.style.display = on ? '' : 'none'; shown += on ? 1 : 0; });
+  document.querySelectorAll('.pills button[data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === siteF));
+  const total = document.querySelectorAll('.srow[data-n]').length;
+  if ($('#scount')) $('#scount').textContent = shown === total ? `${total} sites` : `Showing ${shown} of ${total}`;
+  if ($('#snone')) $('#snone').hidden = shown > 0;
+}
 const sec = (name, on) => act(() => post('/api/sites/secure', { name, secure: on }), on ? `${name} now uses HTTPS` : `${name} now uses HTTP`).then(sites);
 const iso = (name, php) => act(() => post('/api/sites/isolate', { name, php }), php ? `${name} pinned to PHP ${php}` : `${name} follows the default PHP`).then(sites);
 async function shr(name, on) {
@@ -528,7 +628,7 @@ async function shr(name, on) {
     if (!status.cloudflared) return;
   }
   if (on) toast('Opening a tunnel…');
-  await act(() => post('/api/sites/share', { name, share: on }), on ? `${name} is shared. The link is on its card` : `${name} is no longer shared`);
+  await act(() => post('/api/sites/share', { name, share: on }), on ? `${name} is shared. The link is on its row` : `${name} is no longer shared`);
   if (route === 'sites') sites();
 }
 const unl = name => act(() => post('/api/sites/unlink', { name }), `${name} unlinked`).then(sites);
@@ -541,20 +641,23 @@ const kNum = n => n >= 10000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (n / 100
 const since = iso => { const s = (Date.now() - Date.parse(iso)) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 172800 ? Math.floor(s / 3600) + 'h ago' : Math.floor(s / 86400) + 'd ago'; };
 let graphData = null;
 async function graphs() {
-  $('#view').innerHTML = `<div class="title"><div><h1>Graphs</h1><p>Maps of each site's own code, built offline by graphify. Browse them in Obsidian; coding agents query them.</p></div><div class="sp"></div>
+  $('#view').innerHTML = `<div class="title"><div style="flex:1 1 360px"><h1>Code graphs</h1><p>Maps of each site's own code, built offline by graphify. Coding agents query them; Obsidian browses them.</p></div>
       <span id="gacts"></span></div>
     <div id="gbody"><div class="panel empty">Reading graphs…</div></div><div class="console" id="console"></div>`;
   await drawGraphs();
 }
 async function drawGraphs() {
   const [d, ag] = await Promise.all([api('/api/graphs'), api('/api/agents').catch(() => null)]);
-  graphData = d;
+  graphData = d; noteGraphs(d);
   if (route !== 'graphs') return;
+  // Stale first, then current, then never built; by name within each.
+  const rank = g => !g.built ? 2 : g.stale ? 0 : 1;
+  d.sites.sort((a, b) => rank(a) - rank(b) || a.site.localeCompare(b.site));
   const built = d.sites.filter(g => g.built), stale = built.filter(g => g.stale), missing = d.sites.filter(g => !g.built);
   $('#gacts').innerHTML = d.graphify ? `
     <button class="btn" onclick="openObs('')" title="${d.obsidian ? 'Open the vault of every graph in Obsidian' : 'Obsidian is not installed'}">Open in Obsidian</button>
-    ${stale.length ? `<button class="btn" onclick="rebuildGraphs({names:graphData.sites.filter(g=>g.stale).map(g=>g.site)})">Rebuild ${stale.length} stale</button>` : ''}
-    <button class="btn fill" onclick="rebuildGraphs({all:true})">Rebuild all</button>` : '';
+    <button class="btn" onclick="rebuildGraphs({all:true})">Rebuild all</button>
+    ${stale.length ? `<button class="btn amber" onclick="rebuildGraphs({names:graphData.sites.filter(g=>g.stale).map(g=>g.site)})">Rebuild ${stale.length} stale</button>` : ''}` : '';
   if (!d.graphify) {
     $('#gbody').innerHTML = `<div class="panel empty"><b>graphify isn't installed</b>Cove installs it in its own Python, so nothing goes on your PATH.<br><br>
       <button class="btn sea" onclick="install('graphify').then(graphs)">Install graphify</button></div>`;
@@ -564,23 +667,22 @@ async function drawGraphs() {
   const last = built.map(g => g.meta.built).sort().pop();
   $('#gbody').innerHTML = `
     <div class="gfacts">
-      <div class="panel fact"><b>${built.length}</b><span>graphs built${missing.length ? ` · ${missing.length} not` : ''}</span></div>
-      <div class="panel fact"><b>${kNum(nodes)}</b><span>nodes across all sites</span></div>
-      <div class="panel fact"><b style="${stale.length ? 'color:var(--amber)' : ''}">${stale.length}</b><span>stale</span></div>
-      <div class="panel fact"><b>${last ? since(last) : '—'}</b><span>last build · graphify ${esc(d.graphify)}</span></div>
+      <div class="panel stat"><span class="k">Built</span><b>${built.length} <small>of ${d.sites.length} sites</small></b></div>
+      <div class="panel stat"><span class="k">Nodes</span><b>${kNum(nodes)}</b></div>
+      <div class="panel stat"><span class="k">Stale</span><b style="${stale.length ? 'color:var(--amber)' : ''}">${stale.length}</b></div>
+      <div class="panel stat"><span class="k">Last build</span><b>${last ? since(last) : '—'} <small class="mono">graphify ${esc(d.graphify)}</small></b></div>
     </div>
     <div class="panel gtable"><table>
-      <thead><tr><th>Site</th><th>Status</th><th class="num">Nodes</th><th class="num">Edges</th><th class="num">Communities</th><th>Top hubs</th><th>Built</th><th></th></tr></thead>
+      <thead><tr><th>Site</th><th>Status</th><th class="num">Nodes</th><th class="num">Edges</th><th class="num">Communities</th><th>Top hubs</th><th></th></tr></thead>
       <tbody>${d.sites.map(g => `<tr>
-        <td><span class="site">${esc(g.site)}</span> <span class="chip ${g.framework === 'Laravel' ? 'lv' : g.framework === 'WordPress' ? 'wp' : ''}">${esc(g.framework)}</span></td>
+        <td><span class="site">${esc(g.site)}</span><span class="why">${esc(g.framework)} · ${g.built ? 'built ' + since(g.meta.built) : 'never built'}</span></td>
         <td>${!g.built ? '<span class="state">not built</span>' : g.stale ? `<span class="state starting" title="${esc(g.reason)}">stale</span><span class="why">${esc(g.reason)}</span>` : '<span class="state running">current</span>'}</td>
         <td class="num">${g.built ? g.meta.nodes.toLocaleString() : ''}</td>
         <td class="num">${g.built ? g.meta.edges.toLocaleString() : ''}</td>
         <td class="num">${g.built ? g.meta.communities.toLocaleString() : ''}</td>
-        <td><div class="hubs">${(g.meta.hubs || []).slice(0, 3).map(h => `<span class="hub" title="${esc(h.file)} · ${h.degree} links">${esc(h.label)}</span>`).join('')}</div></td>
-        <td class="hint">${g.built ? since(g.meta.built) : ''}</td>
+        <td><div class="hubs">${(g.meta.hubs || []).slice(0, 3).map(h => `<span class="hub" title="${esc(h.label)} · ${esc(h.file)} · ${h.degree} links">${esc(h.label.split(/[\\/]/).pop())}</span>`).join('')}</div></td>
         <td><div class="acts">${g.built ? `<button class="btn sm plain" onclick="openObs('${js(g.site)}')">Obsidian</button>` : ''}
-          <button class="btn sm ${g.built ? 'plain' : 'sea'}" onclick="rebuildGraphs({names:['${js(g.site)}']})">${g.built ? 'Rebuild' : 'Build'}</button></div></td>
+          <button class="btn sm ${!g.built ? 'sea' : g.stale ? '' : 'plain'}" onclick="rebuildGraphs({names:['${js(g.site)}']})">${g.built ? 'Rebuild' : 'Build'}</button></div></td>
       </tr>`).join('')}</tbody></table></div>
     <div class="label">Where they live</div>
     <div class="panel kv">
@@ -1006,6 +1108,43 @@ async function go() {
   try { await VIEWS[route](); } catch (e) { toast(e.message, true); }
 }
 addEventListener('hashchange', go); go(); setInterval(refresh, 3000);
+loadGraphs(); setInterval(loadGraphs, 60000);
+
+// ---------- Ctrl K: go to a page, open a site, run a command ----------
+let palItems = [], palSel = 0;
+async function palette() {
+  const d = $('#cmdk'); if (d.open) return;
+  const list = await api('/api/sites').catch(() => []);
+  const openSite = s => { const a = document.createElement('a'); a.href = s.url; a.target = '_blank'; document.body.append(a); a.click(); a.remove(); };
+  palItems = [
+    ...TABS.map(([id, l]) => ({ t: l, k: 'Go to', run: () => location.hash = '#' + id })),
+    ...list.map(s => ({ t: s.host, k: 'Open site', run: () => openSite(s) })),
+    { t: 'Restart all services', k: 'Run', run: () => svc('all', 'restart') },
+    { t: 'Start all services', k: 'Run', run: () => svc('all', 'start') },
+    { t: 'Stop all services', k: 'Run', run: () => svc('all', 'stop') },
+    { t: 'Rebuild stale graphs', k: 'Run', run: () => { location.hash = '#graphs'; api('/api/graphs').then(g => rebuildGraphs({ names: g.sites.filter(x => x.stale).map(x => x.site) })); } },
+    ...status.services.filter(x => x.installed).map(x => ({ t: `Restart ${x.label}`, k: 'Run', run: () => svc(x.name, 'restart') })),
+  ];
+  $('#cmdq').value = ''; palDraw(); d.showModal(); $('#cmdq').focus();
+}
+function palShown() {
+  const q = $('#cmdq').value.trim().toLowerCase();
+  return q ? palItems.filter(i => i.t.toLowerCase().includes(q) || i.k.toLowerCase().includes(q)) : palItems;
+}
+function palDraw(keep) {
+  const items = palShown(); if (!keep) palSel = 0; palSel = Math.max(0, Math.min(palSel, items.length - 1));
+  $('#cmdl').innerHTML = items.length ? items.slice(0, 60).map((i, n) => `<li role="option" aria-selected="${n === palSel}" class="${n === palSel ? 'on' : ''}" onmousemove="if(palSel!==${n}){palSel=${n};palDraw(true)}" onclick="palRun(${n})"><span>${esc(i.t)}</span><small>${i.k}</small></li>`).join('')
+    : '<div class="none">Nothing matches</div>';
+  $('#cmdl .on')?.scrollIntoView({ block: 'nearest' });
+}
+function palRun(n) { const i = palShown()[n]; $('#cmdk').close(); i?.run(); }
+$('#cmdq').addEventListener('input', () => palDraw());
+$('#cmdq').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); palSel += e.key === 'ArrowDown' ? 1 : -1; palDraw(true); }
+  else if (e.key === 'Enter') { e.preventDefault(); palRun(palSel); }
+});
+$('#cmdk').addEventListener('click', e => { if (e.target === $('#cmdk')) $('#cmdk').close(); });
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palette(); } });
 // ---------- Dumps ----------
 const dumpRow = d => `<div class="dump"><div class="meta"><b class="mono">${esc(d.time)}</b>
     ${d.site ? `<span class="chip">${esc(d.site)}</span>` : ''}${d.method ? `<span class="mono">${esc(d.method)}</span>` : ''}<span class="mono">${esc(d.uri)}</span>
