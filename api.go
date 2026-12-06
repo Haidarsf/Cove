@@ -84,6 +84,10 @@ func serveAPI(ln net.Listener) {
 	}))
 	mux.HandleFunc("POST /api/sites/reveal", siteAction(func(s Site, _ map[string]any) error { revealPath(s.Path); return nil }))
 	mux.HandleFunc("POST /api/paths", apiPaths)
+	mux.HandleFunc("GET /api/settings", apiSettings)
+	mux.HandleFunc("POST /api/settings", apiSaveSettings)
+	mux.HandleFunc("GET /api/settings/raw", apiSettingsRaw)
+	mux.HandleFunc("POST /api/settings/raw", apiSaveSettingsRaw)
 	mux.HandleFunc("POST /api/open", func(w http.ResponseWriter, r *http.Request) {
 		var body struct{ URL, Path string }
 		json.NewDecoder(r.Body).Decode(&body)

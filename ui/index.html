@@ -88,8 +88,8 @@ kbd { font: 11px var(--mono); padding: 2px 6px; border-radius: 5px; background: 
 .btn.plain:hover { background: var(--surface-2); color: var(--ink); }
 .btn.warn { color: var(--coral); }
 .btn.warn:hover { border-color: var(--coral); }
-input[type=text], select, input[type=search] { height: 36px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--line-2); border-radius: 9px; padding: 0 12px; outline: none; font-size: 13px; }
-input[type=text]:focus, select:focus { border-color: var(--sea); box-shadow: 0 0 0 3px var(--sea-soft); }
+input[type=text], input[type=number], select, input[type=search], textarea.cfg { height: 36px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--line-2); border-radius: 9px; padding: 0 12px; outline: none; font-size: 13px; }
+input[type=text]:focus, input[type=number]:focus, select:focus, textarea.cfg:focus { border-color: var(--sea); box-shadow: 0 0 0 3px var(--sea-soft); }
 select { padding: 0 32px 0 10px; cursor: pointer; appearance: none; -webkit-appearance: none;
   background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238aa19e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 13px; }
 
@@ -266,6 +266,34 @@ tr:last-child td { border-bottom: 0; }
 @keyframes blink { 50% { opacity: .3; } }
 
 .console { background: #071413; color: #c9dfdb; font: 12px/1.6 var(--mono); padding: 16px 18px; border-radius: var(--r); max-height: 260px; overflow: auto; white-space: pre-wrap; margin-top: 16px; display: none; }
+/* Settings */
+[hidden] { display: none !important; }
+.set-row { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.set-row:last-child { border-bottom: 0; }
+.set-row > .grow { min-width: 0; }
+.set-row b { display: block; font-weight: 600; font-size: 14px; }
+.set-row .hint { font-size: 12.5px; margin-top: 2px; }
+.set-row input[type=number] { width: 84px; }
+.svc-picks { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 16px; margin-top: -4px; }
+.svc-picks label { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border: 1px solid var(--line-2); border-radius: 9px; font-size: 13px; cursor: pointer; }
+.svc-picks label.on { border-color: var(--sea); background: var(--sea-soft); }
+.svc-picks label.off { opacity: .5; cursor: default; }
+.svc-picks input { accent-color: var(--sea); margin: 0; }
+.ports { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 16px; padding: 16px 20px; }
+.ports label { display: grid; gap: 5px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.ports input { width: 100%; font-family: var(--mono); }
+.ports input.dirty, .set-row input.dirty { border-color: var(--amber); }
+.set-foot { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.folders { list-style: none; margin: 0; padding: 0; }
+.folders li { display: flex; align-items: center; gap: 10px; padding: 10px 20px; border-bottom: 1px solid var(--line); }
+.folders li a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.restart-note { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin: 0 0 18px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--amber-fill) 55%, transparent); background: color-mix(in srgb, var(--amber-fill) 12%, transparent); flex-wrap: wrap; }
+textarea.cfg { display: block; width: 100%; min-height: 360px; height: auto; padding: 12px 14px; resize: vertical; font: 12.5px/1.55 "Cascadia Code", Consolas, monospace; color: var(--ink); tab-size: 2; }
+details.adv > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 14px 20px; font-weight: 600; }
+details.adv > summary::-webkit-details-marker { display: none; }
+details.adv > summary::before { content: "▸"; color: var(--ink-3); transition: .15s; }
+details.adv[open] > summary::before { transform: rotate(90deg); }
+details.adv .body { padding: 0 20px 16px; }
 .kv { display: grid; grid-template-columns: 200px 1fr; }
 .kv > div { padding: 13px 20px; border-bottom: 1px solid var(--line); }
 .kv > div:nth-child(odd) { color: var(--ink-3); font-weight: 600; font-size: 13px; }
@@ -1172,17 +1200,64 @@ function paint(stick) {
 const wipe = n => api('/api/logs/' + n, { method: 'DELETE' }).then(() => { window._log = ''; paint(); });
 
 // ---------- Settings ----------
-function settings() {
-  const s = status;
-  $('#view').innerHTML = `<div class="title"><div><h1>Settings</h1><p>Ports and the TLD live in <code>config.json</code>. Restart Cove after editing it.</p></div></div>
+// SET: GET /api/settings ({config, login, services, config_path}); setRestart: what a saved change still needs.
+let SET = null, setRestart = '';
+const PORTS = [['http', 'HTTP'], ['https', 'HTTPS'], ['mysql', 'MySQL'], ['postgres', 'PostgreSQL'], ['redis', 'Redis'], ['smtp', 'SMTP (mail)'], ['dumps', 'Dumps'], ['dns', 'DNS'], ['api', 'Dashboard']];
+async function settings() {
+  SET = await api('/api/settings');
+  const s = status, c = SET.config, auto = new Set(c.autostart || []);
+  const sw = (on, fn, label) => `<button class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(label)}" onclick="${fn}"></button>`;
+  $('#view').innerHTML = `<div class="title"><div><h1>Settings</h1><p>Saved to <a href="#" class="mono" onclick="reveal('${js(SET.config_path)}');return false">config.json</a> as you change them.</p></div></div>
+    <div id="setnote"></div>
+
+    <div class="label">Startup</div>
+    <div class="panel">
+      <div class="set-row"><div class="grow"><b>Start Cove when Windows starts</b><div class="hint">Runs Cove in the tray when you sign in.</div></div>${sw(SET.login, `saveSet({login:${!SET.login}}, '${SET.login ? 'Cove won’t start with Windows' : 'Cove starts with Windows'}')`, 'Start Cove when Windows starts')}</div>
+      <div class="set-row" style="border:0;padding-bottom:10px"><div class="grow"><b>Services that start with Cove</b><div class="hint">The rest stay off until you start them.</div></div></div>
+      <div class="svc-picks">${SET.services.map(x => `<label class="${!x.installed ? 'off' : auto.has(x.name) ? 'on' : ''}" title="${x.installed ? '' : 'Not installed'}"><input type="checkbox" value="${x.name}" ${auto.has(x.name) ? 'checked' : ''} ${x.installed ? '' : 'disabled'} onchange="saveAuto()">${esc(x.label)}</label>`).join('')}</div>
+    </div>
+
+    <div class="label">Sites</div>
+    <div class="panel">
+      <div class="set-row"><div class="grow"><b>Domain</b><div class="hint">Every site answers at <span class="mono">name.${esc(c.tld)}</span>, and this dashboard at <a href="http://cove.${esc(c.tld)}">cove.${esc(c.tld)}</a>.</div></div>
+        <span class="mono" style="color:var(--ink-3)">.</span><input type="text" id="tld" value="${esc(c.tld)}" style="width:110px" spellcheck="false" oninput="this.classList.toggle('dirty',this.value!==SET.config.tld);$('#tldsave').hidden=this.value===SET.config.tld" onkeydown="if(event.key==='Enter')saveTLD()">
+        <button class="btn sm fill" id="tldsave" hidden onclick="saveTLD()">Save</button></div>
+      <div class="set-row" style="border:0;padding-bottom:6px"><div class="grow"><b>Parked folders</b><div class="hint">Every folder inside one of these is a site.</div></div></div>
+      <ul class="folders">${(c.paths || []).map(p => `<li><a href="#" class="mono grow" onclick="reveal('${js(p)}');return false" title="Open in Explorer">${esc(p)}</a><button class="btn sm plain" onclick="setUnpark('${js(p)}')">Remove</button></li>`).join('') || '<li class="hint">No parked folders.</li>'}</ul>
+      <div class="set-row"><input type="text" id="parkp" class="grow" placeholder="C:\\path\\to\\folder" aria-label="Folder to park" spellcheck="false" style="flex:1" onkeydown="if(event.key==='Enter')setPark()"><button class="btn sm" onclick="setPark()">Park folder</button></div>
+    </div>
+
+    <div class="label">PHP and debugging</div>
+    <div class="panel">
+      <div class="set-row"><div class="grow"><b>PHP workers per version</b><div class="hint">Each php-cgi worker serves one request at a time. More helps sites that call themselves or run slow requests side by side.</div></div>
+        <input type="number" id="workers" min="1" max="32" value="${c.php_workers}" oninput="this.classList.toggle('dirty',+this.value!==SET.config.php_workers);$('#wsave').hidden=+this.value===SET.config.php_workers" onkeydown="if(event.key==='Enter')saveWorkers()">
+        <button class="btn sm fill" id="wsave" hidden onclick="saveWorkers()">Save</button></div>
+      <div class="set-row"><div class="grow"><b>Capture dumps</b><div class="hint"><code>dump()</code> and <code>dd()</code> go to the <a href="#dumps">Dumps</a> page instead of the page output.</div></div>${sw(c.capture_dumps, `saveSet({capture_dumps:${!c.capture_dumps}}, '${c.capture_dumps ? 'Dumps print in the page again' : 'Dumps go to the Dumps page'}')`, 'Capture dumps')}</div>
+    </div>
+
+    <div class="label">Ports</div>
+    <div class="panel">
+      <div class="ports">${PORTS.map(([k, l]) => `<label>${l}<input type="number" min="1" max="65535" data-p="${k}" value="${c.ports[k]}" oninput="portsDirty()"></label>`).join('')}</div>
+      <div class="set-foot"><span class="hint grow" id="porthint">Change a port when another program (IIS, XAMPP, Skype) already holds it.</span>
+        <button class="btn sm plain" id="preset" hidden onclick="settings()">Undo</button><button class="btn sm fill" id="psave" disabled onclick="savePorts()">Save ports</button></div>
+    </div>
+
+    <div class="label">Cove</div>
     <div class="panel kv">
+      <div>Version</div><div id="coveup" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Cove ${esc(s.version)}</span><button class="btn sm" onclick="checkUpdate()">Check for updates</button></div>
+      <div>Components</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" onclick="install('nginx')">Latest nginx</button><button class="btn sm" onclick="install('mysql')">Latest MySQL</button><button class="btn sm" onclick="install('composer')">${s.composer ? 'Update' : 'Install'} Composer</button><button class="btn sm" onclick="install('node')">${s.node ? 'Update Node.js ' + esc(s.node) : 'Install Node.js'}</button></div>
       <div>Cove folder</div><div><a href="#" class="mono" onclick="reveal('${js(s.home)}');return false">${esc(s.home)}</a></div>
       <div>CLI tools</div><div><a href="#" class="mono" onclick="reveal('${js(s.bin)}');return false">${esc(s.bin)}</a><div class="hint">php, composer, laravel, mysql, redis-cli, node, npm and cove are on your PATH</div></div>
-      <div>Domain</div><div><code>.${esc(s.tld)}</code> · dashboard at <a href="http://cove.${esc(s.tld)}">cove.${esc(s.tld)}</a></div>
-      <div>Ports</div><div class="mono">HTTP ${s.ports.http} · HTTPS ${s.ports.https} · MySQL ${s.ports.mysql} · Redis ${s.ports.redis} · PostgreSQL ${s.ports.postgres} · SMTP ${s.ports.smtp} · DNS ${s.ports.dns} · UI ${s.ports.api}</div>
-      <div>Cove</div><div id="coveup" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Version ${esc(s.version)}</span><button class="btn sm" onclick="checkUpdate()">Check for updates</button></div>
-      <div>Updates</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" onclick="install('nginx')">Latest nginx</button><button class="btn sm" onclick="install('mysql')">Latest MySQL</button><button class="btn sm" onclick="install('composer')">${s.composer ? 'Update' : 'Install'} Composer</button><button class="btn sm" onclick="install('node')">${s.node ? 'Update Node.js ' + esc(s.node) : 'Install Node.js'}</button></div>
     </div><div class="console" id="console"></div>
+
+    <div class="label">Advanced</div>
+    <details class="panel adv" id="adv" ontoggle="if(this.open)loadRaw()">
+      <summary>Edit config.json<span class="hint" style="font-weight:400">· links, isolation, graph excludes and everything else</span></summary>
+      <div class="body"><textarea class="cfg" id="cfgtext" spellcheck="false" aria-label="config.json" oninput="$('#rawsave').disabled=false"></textarea>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><span class="hint grow">Checked before it is saved. The previous file is kept as config.json.bak.</span>
+          <button class="btn sm plain" onclick="loadRaw()">Reload</button><button class="btn sm fill" id="rawsave" disabled onclick="saveRaw()">Save config.json</button></div></div>
+    </details>
+
     <div class="label">Command line</div>
     <div class="panel kv">
       <div>Status</div><div><code>cove status</code> · <code>cove doctor</code></div>
@@ -1191,6 +1266,63 @@ function settings() {
       <div>Logs</div><div><code>cove logs nginx -f</code> · <code>cove logs php -f</code></div>
       <div>Sites</div><div><code>cove link</code> · <code>cove secure</code> · <code>cove open</code></div>
     </div>`;
+  drawSetNote();
+}
+// After a save that only applies on restart, say so at the top until it's done.
+function drawSetNote() {
+  const el = $('#setnote'); if (!el) return;
+  el.innerHTML = setRestart === 'services'
+    ? `<div class="restart-note"><span class="grow">Restart the services to use the new settings.</span><button class="btn sm fill" onclick="setRestart='';drawSetNote();svc('all','restart')">Restart services</button></div>`
+    : setRestart === 'cove'
+    ? `<div class="restart-note"><span class="grow">Quit Cove from the tray and open it again to use the new settings.</span><button class="btn sm plain" onclick="setRestart='';drawSetNote()">Dismiss</button></div>` : '';
+}
+async function saveSet(body, ok) {
+  try {
+    const r = await post('/api/settings', body);
+    if (r.restart && setRestart !== 'cove') setRestart = r.restart;
+    toast(ok || 'Saved');
+    await refresh();
+  } catch (e) { toast(e.message, true); }
+  if (route === 'settings') { const y = scrollY; await settings(); scrollTo(0, y); }
+}
+const saveAuto = () => saveSet({ autostart: [...document.querySelectorAll('.svc-picks input:checked')].map(i => i.value) }, 'Startup services saved');
+function saveWorkers() { const n = +$('#workers').value; return saveSet({ php_workers: n }, `${n} PHP worker${n === 1 ? '' : 's'} per version`); }
+function saveTLD() {
+  const t = $('#tld').value.trim().replace(/^\./, '');
+  if (t === SET.config.tld) return;
+  if (!confirm(`Move every site to .${t}?\n\nAfter Cove restarts, run "cove dns" in an administrator terminal so Windows sends .${t} to Cove, and turn HTTPS off and on again for secured sites.`)) return;
+  saveSet({ tld: t }, `Sites move to .${t} when Cove restarts`);
+}
+function portsDirty() {
+  let n = 0;
+  document.querySelectorAll('.ports input').forEach(i => { const d = +i.value !== SET.config.ports[i.dataset.p]; i.classList.toggle('dirty', d); n += d ? 1 : 0; });
+  $('#psave').disabled = !n; $('#preset').hidden = !n;
+  $('#porthint').textContent = n ? `${n} port${n === 1 ? '' : 's'} changed` : 'Change a port when another program (IIS, XAMPP, Skype) already holds it.';
+}
+function savePorts() {
+  const ports = { ...SET.config.ports };
+  document.querySelectorAll('.ports input').forEach(i => ports[i.dataset.p] = +i.value);
+  if (ports.api !== SET.config.ports.api && !confirm(`The dashboard moves to port ${ports.api} when Cove restarts: this window will need http://127.0.0.1:${ports.api}. Continue?`)) return;
+  saveSet({ ports }, 'Ports saved');
+}
+async function setPark() {
+  const p = $('#parkp').value.trim(); if (!p) return;
+  try { await post('/api/paths', { path: p }); toast('Every folder in ' + p + ' is now a site'); await refresh(); settings(); } catch (e) { toast(e.message, true); }
+}
+async function setUnpark(p) {
+  if (!confirm(`Stop serving the sites in ${p}?\n\nThe folder and its files stay where they are.`)) return;
+  try { await post('/api/paths', { path: p, remove: true }); toast('Folder removed'); await refresh(); settings(); } catch (e) { toast(e.message, true); }
+}
+async function loadRaw() {
+  try { $('#cfgtext').value = (await api('/api/settings/raw')).text; $('#rawsave').disabled = true; } catch (e) { toast(e.message, true); }
+}
+async function saveRaw() {
+  try {
+    const r = await post('/api/settings/raw', { text: $('#cfgtext').value });
+    if (r.restart && setRestart !== 'cove') setRestart = r.restart;
+    toast('config.json saved'); await refresh();
+    const y = scrollY; await settings(); $('#adv').open = true; scrollTo(0, y);
+  } catch (e) { toast(e.message, true); }
 }
 
 // ---------- router ----------
